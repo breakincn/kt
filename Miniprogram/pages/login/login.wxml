@@ -109,5 +109,7 @@
         <text class="login-tip">当前走微信云托管内网链路（wx.cloud.callContainer），无需在小程序后台配置 request 合法域名；请确认云托管控制台已创建同名服务并部署成功，基础库最低版本需 2.23.0 以上。</text>
       </view>
     </view>
+
+    <navigator class="login-skip" open-type="switchTab" url="/pages/seasons/seasons" hover-class="none" style="display:block;margin-top:40rpx;padding:12rpx 0;text-align:center;font-size:28rpx;color:#6b7280;">暂不登录，先逛逛赛季与赛事 ›</navigator>
   </view>
 </view>

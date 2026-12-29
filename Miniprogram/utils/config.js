@@ -86,12 +86,12 @@ function setCloudService(input) {
   return name
 }
 
-// 仅开发版/体验版展示云托管调试信息，正式版隐藏
-function isDevOrTrial() {
+// 仅开发者工具/开发版展示云托管调试信息；体验版（提审用）与正式版一律隐藏
+function isDevelop() {
   try {
     const info = wx.getAccountInfoSync()
     const envVersion = info && info.miniProgram && info.miniProgram.envVersion
-    return envVersion === 'develop' || envVersion === 'trial'
+    return envVersion === 'develop'
   } catch (e) {
     return false
   }
@@ -111,5 +111,5 @@ module.exports = {
   getCloudEnv,
   getCloudService,
   setCloudService,
-  isDevOrTrial
+  isDevelop
 }

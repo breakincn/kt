@@ -49,7 +49,7 @@ Page({
       cloudEnv: cloudEnv,
       cloudService: cloudService,
       cloudServiceInput: cloudService,
-      showCloudInfo: config.isDevOrTrial()
+      showCloudInfo: config.isDevelop()
     })
   },
 
