@@ -1,0 +1,118 @@
+<view class="page">
+  <view class="page-head">
+    <view class="page-head-title">裁判管理</view>
+    <view class="page-head-sub">新增裁判、裁判长与主评审，系统会自动生成工作人员登录码</view>
+  </view>
+
+  <view wx:if="{{forbidden}}" class="state">
+    <view class="state-title">无权访问</view>
+    <view class="state-desc">{{errorText}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="card" wx:if="{{matches.length}}">
+      <view class="field">
+        <text class="field-label">赛事</text>
+        <picker mode="selector" range="{{matchNames}}" value="{{matchPickerIndex}}" bindchange="onMatchChange">
+          <view class="picker-box">
+            <text>{{matchLabel || '选择赛事'}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="sub-label">新增官员</view>
+      <view class="field">
+        <text class="field-label">姓名 *</text>
+        <input
+          class="input"
+          placeholder="如 张三"
+          placeholder-class="input-placeholder"
+          value="{{form.name}}"
+          data-field="name"
+          bindinput="onInput"
+        />
+      </view>
+      <view class="field">
+        <text class="field-label">职称 / 头衔</text>
+        <input
+          class="input"
+          placeholder="选填"
+          placeholder-class="input-placeholder"
+          value="{{form.title}}"
+          data-field="title"
+          bindinput="onInput"
+        />
+      </view>
+      <view class="field">
+        <text class="field-label">国家 / 地区 *</text>
+        <input
+          class="input"
+          placeholder="如 CHN"
+          placeholder-class="input-placeholder"
+          value="{{form.country}}"
+          data-field="country"
+          bindinput="onInput"
+        />
+      </view>
+      <view class="field">
+        <text class="field-label">职务</text>
+        <picker mode="selector" range="{{functionOptions}}" range-key="label" value="{{functionIndex}}" bindchange="onFunctionChange">
+          <view class="picker-box">
+            <text>{{functionOptions[functionIndex].label}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+      <button class="btn" hover-class="btn-hover" loading="{{saving}}" disabled="{{saving}}" bindtap="onSubmit">添加官员</button>
+    </view>
+
+    <view wx:if="{{loading}}" class="loading-box">正在加载官员…</view>
+
+    <view wx:elif="{{errorText}}" class="state">
+      <view class="state-title">加载失败</view>
+      <view class="state-desc">{{errorText}}</view>
+      <view class="state-action">
+        <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <view wx:if="{{!groups.length}}" class="state">
+        <view class="state-title">暂无官员</view>
+        <view class="state-desc">至少添加一名裁判与一名裁判长（或主评审）才能发布执裁任务。</view>
+      </view>
+
+      <view class="card" wx:for="{{groups}}" wx:key="type">
+        <view class="section-title">
+          <text>{{item.label}}</text>
+          <text class="section-sub">{{item.items.length}} 人</text>
+        </view>
+        <view class="divider"></view>
+        <view class="row-between mt-8" wx:for="{{item.items}}" wx:for-item="official" wx:key="id">
+          <view class="flex-1">
+            <view class="item-title">{{official.name}}</view>
+            <view class="item-desc" wx:if="{{official.title || official.country}}">
+              {{official.title}}{{official.title && official.country ? ' · ' : ''}}{{official.country}}
+            </view>
+            <view class="item-desc" wx:if="{{official.loginCode}}">登录码：{{official.loginCode}}</view>
+          </view>
+          <button
+            class="mini-btn mini-btn-danger"
+            data-id="{{official.id}}"
+            bindtap="onDelete"
+            loading="{{deletingId === official.id}}"
+          >删除</button>
+        </view>
+      </view>
+
+      <view class="notice">
+        登录码用于「登录 → 工作人员」页签登录执裁工作台；裁判、裁判长、主评审、检录员、叫号员会自动开通账号。
+      </view>
+    </block>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

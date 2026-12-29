@@ -1,0 +1,60 @@
+@import "../../common/judge.wxss";
+
+.j-tabs {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.task-card {
+  margin-bottom: 10px;
+}
+
+.task-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f5f0e3;
+}
+
+.task-battle {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #a8a08e;
+}
+
+.task-people {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f5f0e3;
+}
+
+.task-rule {
+  margin-top: 4px;
+}
+
+.task-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.progress-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.progress-wrap .j-progress {
+  margin-top: 5px;
+}
+
+.return-box {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #3b2f17;
+  color: #f1d07c;
+  font-size: 12px;
+  line-height: 1.5;
+}

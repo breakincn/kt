@@ -1,0 +1,160 @@
+<view class="page">
+  <view class="page-head">
+    <view class="page-head-title">项目管理</view>
+    <view class="page-head-sub">为赛事创建比赛项目，再进入阶段管理配置赛制</view>
+  </view>
+
+  <view wx:if="{{forbidden}}" class="state">
+    <view class="state-title">无权访问</view>
+    <view class="state-desc">{{errorText}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="card" wx:if="{{matches.length}}">
+      <view class="field">
+        <text class="field-label">赛事</text>
+        <picker mode="selector" range="{{matchNames}}" value="{{matchPickerIndex}}" bindchange="onMatchChange">
+          <view class="picker-box">
+            <text>{{matchLabel || '选择赛事'}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+      <view class="inline-row">
+        <button class="mini-btn flex-1" bindtap="onOpenSchedule">赛程编排</button>
+        <button class="mini-btn flex-1" bindtap="onOpenOfficials">裁判管理</button>
+      </view>
+    </view>
+
+    <view wx:if="{{loading}}" class="loading-box">正在加载项目…</view>
+
+    <view wx:elif="{{errorText}}" class="state">
+      <view class="state-title">加载失败</view>
+      <view class="state-desc">{{errorText}}</view>
+      <view class="state-action">
+        <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <view class="section-title">
+        <text>比赛项目</text>
+        <text class="section-sub">{{events.length}} 个</text>
+      </view>
+
+      <view wx:if="{{!matchId}}" class="state">
+        <view class="state-title">请选择赛事</view>
+        <view class="state-desc">选择赛事后可查看与创建比赛项目。</view>
+      </view>
+
+      <view wx:elif="{{!events.length && !showForm}}" class="state">
+        <view class="state-title">暂无比赛项目</view>
+        <view class="state-desc">先创建一个项目（例如 Breaking 单人），再配置阶段与赛程。</view>
+      </view>
+
+      <view class="card" wx:for="{{events}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="onOpenPhase">
+        <view class="row-between">
+          <view class="item-title flex-1 ellipsis">{{item.name}}</view>
+          <text class="chip {{item.statusCls}}">{{item.statusLabel}}</text>
+        </view>
+        <view class="item-desc">{{item.metaText}}</view>
+        <view class="item-desc" wx:if="{{item.bibText}}">{{item.bibText}}</view>
+        <view class="row-between mt-16">
+          <text class="chip {{item.hasActivity ? 'chip-ok' : 'chip-warn'}}">{{item.hasActivity ? '已配置报名' : '未配置报名'}}</text>
+          <button
+            class="mini-btn"
+            data-id="{{item.id}}"
+            data-name="{{item.name}}"
+            catchtap="onOpenActivity"
+          >报名设置</button>
+        </view>
+        <view class="item-desc phase-cta">管理阶段 ›</view>
+      </view>
+
+      <view class="card" wx:if="{{showForm}}">
+        <view class="sub-label">新建项目</view>
+        <view class="field">
+          <text class="field-label">项目名称 *</text>
+          <input
+            class="input"
+            placeholder="如 Breaking 成人组"
+            placeholder-class="input-placeholder"
+            value="{{form.name}}"
+            data-field="name"
+            bindinput="onInput"
+          />
+        </view>
+        <view class="field">
+          <text class="field-label">项目类型</text>
+          <picker mode="selector" range="{{typeOptions}}" range-key="label" value="{{typeIndex}}" bindchange="onTypeChange">
+            <view class="picker-box">
+              <text>{{typeOptions[typeIndex].label}}</text>
+              <text class="picker-arrow">▾</text>
+            </view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="field-label">舞蹈风格</text>
+          <picker mode="selector" range="{{styleOptions}}" range-key="label" value="{{styleIndex}}" bindchange="onStyleChange">
+            <view class="picker-box">
+              <text>{{styleOptions[styleIndex].label}}</text>
+              <text class="picker-arrow">▾</text>
+            </view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="field-label">号码牌前缀 / 后缀</text>
+          <view class="inline-row">
+            <input
+              class="input flex-1"
+              placeholder="前缀（选填）"
+              placeholder-class="input-placeholder"
+              value="{{form.prefix}}"
+              data-field="prefix"
+              bindinput="onInput"
+            />
+            <input
+              class="input flex-1"
+              placeholder="后缀（选填）"
+              placeholder-class="input-placeholder"
+              value="{{form.suffix}}"
+              data-field="suffix"
+              bindinput="onInput"
+            />
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">号段起止 *</text>
+          <view class="inline-row">
+            <input
+              class="input flex-1"
+              type="number"
+              placeholder="起始号"
+              placeholder-class="input-placeholder"
+              value="{{form.startNo}}"
+              data-field="startNo"
+              bindinput="onInput"
+            />
+            <input
+              class="input flex-1"
+              type="number"
+              placeholder="结束号"
+              placeholder-class="input-placeholder"
+              value="{{form.endNo}}"
+              data-field="endNo"
+              bindinput="onInput"
+            />
+          </view>
+        </view>
+        <button class="btn" hover-class="btn-hover" loading="{{saving}}" disabled="{{saving}}" bindtap="onSubmit">创建项目</button>
+        <button class="btn btn-ghost mt-16" bindtap="onToggleForm">取消</button>
+      </view>
+
+      <view class="card" wx:elif="{{matchId}}">
+        <button class="btn btn-ghost" bindtap="onToggleForm">新建比赛项目</button>
+      </view>
+    </block>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

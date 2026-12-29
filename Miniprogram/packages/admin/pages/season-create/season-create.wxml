@@ -1,0 +1,52 @@
+<view class="page">
+  <view class="page-head">
+    <view class="page-head-title">新建赛季</view>
+    <view class="page-head-sub">赛季用于归档一组赛事，LOGO 与宣传图可留空</view>
+  </view>
+
+  <view wx:if="{{forbidden}}" class="state">
+    <view class="state-title">无权访问</view>
+    <view class="state-desc">{{errorText}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="field">
+        <text class="field-label">赛季名称 *</text>
+        <input
+          class="input"
+          placeholder="如 2026 赛季"
+          placeholder-class="input-placeholder"
+          value="{{form.name}}"
+          data-field="name"
+          bindinput="onInput"
+        />
+      </view>
+      <view class="field">
+        <text class="field-label">LOGO 图片链接</text>
+        <input
+          class="input"
+          placeholder="选填，图片 URL"
+          placeholder-class="input-placeholder"
+          value="{{form.logo}}"
+          data-field="logo"
+          bindinput="onInput"
+        />
+      </view>
+      <view class="field">
+        <text class="field-label">宣传图链接</text>
+        <input
+          class="input"
+          placeholder="选填，图片 URL"
+          placeholder-class="input-placeholder"
+          value="{{form.visual}}"
+          data-field="visual"
+          bindinput="onInput"
+        />
+      </view>
+      <button class="btn" hover-class="btn-hover" loading="{{saving}}" disabled="{{saving}}" bindtap="onSubmit">创建赛季</button>
+    </view>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

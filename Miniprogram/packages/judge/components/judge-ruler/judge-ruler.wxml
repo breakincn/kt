@@ -1,0 +1,19 @@
+<view class="ruler">
+  <view class="step left {{disabled ? 'disabled' : ''}}" bindtap="onStepTap" bindlongpress="onStepLongPress" bindtouchend="onStepStop" bindtouchcancel="onStepStop" data-dir="-1">−</view>
+  <view class="middle">
+    <view class="meta">
+      <text class="label">{{label}}</text>
+      <text class="value {{negative ? 'negative' : ''}}" bindtap="onValueTap">{{display}}</text>
+    </view>
+    <view class="ruler-track" bindtouchstart="onTrackStart" catchtouchmove="onTrackMove" bindtouchend="onTrackEnd" bindtouchcancel="onTrackEnd">
+      <view class="zero" style="left: {{zeroPct}}%"></view>
+      <view class="fill {{negative ? 'fill-negative' : (bidirectional ? 'fill-positive' : 'fill-absolute')}}" style="left: {{leftPct}}%; width: {{widthPct}}%"></view>
+    </view>
+    <view class="scale">
+      <text>{{minText}}</text>
+      <text wx:if="{{bidirectional}}">0</text>
+      <text>{{maxText}}</text>
+    </view>
+  </view>
+  <view class="step right {{disabled ? 'disabled' : ''}}" bindtap="onStepTap" bindlongpress="onStepLongPress" bindtouchend="onStepStop" bindtouchcancel="onStepStop" data-dir="1">+</view>
+</view>

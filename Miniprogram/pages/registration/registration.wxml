@@ -1,0 +1,95 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading-box">正在加载报名信息…</view>
+
+  <view wx:elif="{{forbidden}}" class="state">
+    <view class="state-title">当前账号无法报名</view>
+    <view class="state-desc">{{errorText}}</view>
+    <view class="state-action">
+      <button class="btn btn-ghost state-btn" bindtap="onBack">返回</button>
+    </view>
+  </view>
+
+  <view wx:elif="{{errorText}}" class="state">
+    <view class="state-title">加载失败</view>
+    <view class="state-desc">{{errorText}}</view>
+    <view class="state-action">
+      <button class="btn btn-ghost state-btn" bindtap="load">重新加载</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="detail-head">
+      <view class="row-between">
+        <view class="detail-title flex-1">{{eventName}}</view>
+        <text class="chip {{statusCls}}">{{statusLabel}}</text>
+      </view>
+      <view class="detail-sub" wx:if="{{eventMeta}}">{{eventMeta}}</view>
+    </view>
+
+    <view class="card">
+      <view class="kv">
+        <text class="kv-key">报名时间</text>
+        <text class="kv-val">{{regTimeText || '未设置'}}</text>
+      </view>
+      <view class="kv" wx:if="{{checkInTimeText}}">
+        <text class="kv-key">检录时间</text>
+        <text class="kv-val">{{checkInTimeText}}</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">报名费用</text>
+        <text class="kv-val">{{feeText}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{!statusOpen}}" class="notice notice-warn">
+      当前项目{{statusLabel}}，无法提交报名。可返回项目详情查看其他项目。
+    </view>
+
+    <view class="section-title">报名信息</view>
+    <view class="card form-card">
+      <view class="field">
+        <text class="field-label">真实姓名 *</text>
+        <input class="input" placeholder="请输入真实姓名" placeholder-class="input-placeholder" value="{{form.name}}" data-field="name" bindinput="onInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">手机号 *</text>
+        <input class="input" type="number" maxlength="11" placeholder="用于接收赛事通知" placeholder-class="input-placeholder" value="{{form.phone}}" data-field="phone" bindinput="onInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">身份证号（选填）</text>
+        <input class="input" maxlength="18" placeholder="用于赛事保险与现场核验" placeholder-class="input-placeholder" value="{{form.idCard}}" data-field="idCard" bindinput="onInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">紧急联系人（选填）</text>
+        <input class="input" placeholder="姓名与联系电话" placeholder-class="input-placeholder" value="{{form.emergency}}" data-field="emergency" bindinput="onInput" />
+      </view>
+
+      <view class="field" wx:if="{{teamNames.length}}">
+        <text class="field-label">代表队伍（团体项目可选）</text>
+        <picker mode="selector" range="{{teamNames}}" value="{{teamPickerIndex}}" bindchange="onTeamChange">
+          <view class="picker-box">
+            <text class="picker-text">{{teamLabel}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-note">
+        提交即表示已阅读并同意赛事规程；报名资料将用于本次赛事报名审核与现场检录。证件照、保险凭证等上传项可后续现场补验。
+      </view>
+    </view>
+
+    <view wx:if="{{formError}}" class="notice notice-bad">{{formError}}</view>
+
+    <view class="bottom-space"></view>
+    <view class="bottom-bar">
+      <button
+        class="btn {{statusOpen && !submitting ? '' : 'btn-disabled'}}"
+        hover-class="{{statusOpen && !submitting ? 'btn-hover' : ''}}"
+        disabled="{{!statusOpen || submitting}}"
+        loading="{{submitting}}"
+        bindtap="onSubmit"
+      >{{submitting ? '正在提交…' : '提交报名'}}</button>
+    </view>
+  </block>
+</view>

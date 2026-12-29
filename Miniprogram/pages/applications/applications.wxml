@@ -1,0 +1,78 @@
+<view class="page">
+  <view class="page-head">
+    <view class="page-head-title">报名</view>
+    <view class="page-head-sub">查看我提交的报名、审核与检录进度</view>
+  </view>
+
+  <view wx:if="{{!isLoggedIn}}" class="state">
+    <view class="state-title">登录后查看报名</view>
+    <view class="state-desc">使用微信一键登录，或使用已有选手账号登录。</view>
+    <view class="state-action">
+      <button class="btn" hover-class="btn-hover" bindtap="onGoLogin">去登录</button>
+    </view>
+  </view>
+
+  <block wx:elif="{{isStaff}}">
+    <view class="card">
+      <view class="row-between">
+        <view>
+          <view class="strong">工作人员 · {{roleLabel}}</view>
+          <view class="small muted mt-8">可进入报名审核与检录工作台，处理选手报名与现场检录。</view>
+        </view>
+      </view>
+      <button class="btn mt-24" hover-class="btn-hover" bindtap="onGoCheckin">进入报名审核 / 检录工作台</button>
+    </view>
+    <view class="notice">「我的报名」仅对选手账号开放；当前账号角色为 {{roleLabel}}。</view>
+  </block>
+
+  <block wx:elif="{{isPlayer}}">
+    <view wx:if="{{loading && !loaded}}" class="loading-box">正在加载我的报名…</view>
+
+    <view wx:elif="{{errorText}}" class="state">
+      <view class="state-title">加载失败</view>
+      <view class="state-desc">{{errorText}}</view>
+      <view class="state-action">
+        <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+      </view>
+    </view>
+
+    <view wx:elif="{{items.length === 0}}" class="state">
+      <view class="state-title">还没有报名记录</view>
+      <view class="state-desc">去赛事列表挑选项目，报名参加吧。</view>
+      <view class="state-action">
+        <button class="btn" hover-class="btn-hover" bindtap="onGoSeasons">去逛赛事</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <view class="section-title">
+        <text>我提交的报名</text>
+        <text class="section-sub">共 {{items.length}} 条</text>
+      </view>
+      <view class="app-card" wx:for="{{items}}" wx:key="id" data-index="{{index}}" bindtap="onTapApplication">
+        <view class="row-between">
+          <view class="app-title flex-1 ellipsis">{{item.eventName}}</view>
+          <text class="chip {{item.stateCls}}">{{item.stateLabel}}</text>
+        </view>
+        <view class="app-match" wx:if="{{item.matchName}}">{{item.matchName}}</view>
+        <view class="app-meta">{{item.typeLabel}}{{item.eventMeta ? ' · ' + item.eventMeta : ''}}{{item.bibNo ? ' · 号码 ' + item.bibNo : ''}}</view>
+        <view class="row-between app-foot">
+          <text class="tiny muted">提交于 {{item.createdText}}</text>
+          <text class="app-cta">查看详情 ›</text>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <block wx:else>
+    <view class="state">
+      <view class="state-title">当前账号暂不支持报名功能</view>
+      <view class="state-desc">当前角色：{{roleLabel}}。请使用选手账号报名，或使用租户管理员账号处理检录。</view>
+      <view class="state-action">
+        <button class="btn btn-ghost state-btn" bindtap="onGoSeasons">返回赛季</button>
+      </view>
+    </view>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

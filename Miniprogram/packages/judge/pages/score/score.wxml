@@ -1,0 +1,193 @@
+<view wx:if="{{!landscape}}" class="rotate-gate">
+  <text class="rotate-title">请横屏完成评分</text>
+  <text class="rotate-desc">评分页按平板横屏设计，竖屏不会压缩显示。请旋转设备后继续。</text>
+</view>
+
+<view wx:else class="j-page score-page">
+  <view class="j-top">
+    <view class="j-row">
+      <view class="j-btn j-btn-ghost" bindtap="onBack">返回</view>
+      <view class="title-wrap">
+        <view class="j-title">{{titleText || '裁判评分'}}</view>
+        <view class="j-sub">{{roundLabel}} · {{modeLabel}}</view>
+      </view>
+    </view>
+    <view class="j-actions">
+      <text class="j-chip {{dirty ? 'j-chip-yellow' : ''}}">{{dirty ? '草稿已保存' : '未修改'}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="j-empty">
+    <text class="j-empty-title">正在加载评分规则…</text>
+  </view>
+
+  <view wx:elif="{{errorText}}" class="j-card">
+    <view class="j-blocker">{{errorText}}</view>
+    <view class="j-btn" bindtap="onBack">返回任务</view>
+  </view>
+
+  <view wx:elif="{{blocked}}" class="j-empty">
+    <text class="j-empty-title">当前不能录入评分</text>
+    <text class="j-small">{{blockedText}}</text>
+    <view class="j-btn j-btn-ghost mt-12" bindtap="onBack">返回任务</view>
+  </view>
+
+  <block wx:elif="{{mode}}">
+    <view wx:if="{{pendingRetry}}" class="j-blocker retry-banner">{{retryText}}</view>
+    <view wx:if="{{validationText}}" class="j-blocker">{{validationText}}</view>
+
+    <!-- 海选：每页最多 4 人，刻度尺记录绝对分 -->
+    <view wx:if="{{mode === 'audition'}}" class="score-body">
+      <view class="audition-bar">
+        <text class="j-small j-muted">共 {{audition.total}} 名选手 · 第 {{audition.page + 1}} / {{audition.pageCount}} 页 · 每位选手的每个维度都需确认</text>
+        <view class="j-actions">
+          <view class="j-btn {{audition.hasPrev ? '' : 'j-btn-disabled'}}" data-delta="-1" bindtap="onAuditionPage">上一页</view>
+          <view class="j-btn {{audition.hasNext ? '' : 'j-btn-disabled'}}" data-delta="1" bindtap="onAuditionPage">下一页</view>
+        </view>
+      </view>
+      <scroll-view class="score-scroll" scroll-y>
+        <view class="athlete-card" wx:for="{{audition.pageAthletes}}" wx:for-item="athlete" wx:key="breakerId">
+          <view class="j-between">
+            <view class="j-row">
+              <text class="athlete-name">{{athlete.name}}</text>
+              <text class="j-small j-muted">{{athlete.bibNo}}</text>
+            </view>
+            <view class="j-row">
+              <text class="j-chip {{athlete.allTouched ? 'j-chip-green' : 'j-chip-yellow'}}">{{athlete.allTouched ? '已确认' : '待确认'}}</text>
+              <text class="athlete-score">{{athlete.scoreText}}</text>
+              <text class="j-small j-muted">分</text>
+            </view>
+          </view>
+          <judge-ruler
+            wx:for="{{athlete.dims}}"
+            wx:for-item="dim"
+            wx:key="key"
+            label="{{dim.name}}"
+            value="{{dim.tick}}"
+            min-tick="{{dim.minTick}}"
+            max-tick="{{dim.maxTick}}"
+            step-tick="{{dim.stepTick}}"
+            scale="{{dim.scale}}"
+            decimals="{{dim.decimals}}"
+            bidirectional="{{false}}"
+            disabled="{{locked}}"
+            data-athlete="{{athlete.breakerId}}"
+            data-dim="{{dim.key}}"
+            bind:change="onRulerChange"
+            bind:edit="onRulerEdit"
+          />
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 对战：红左蓝右固定，五维/三维平衡尺与行为扣分 -->
+    <view wx:if="{{mode === 'versus'}}" class="score-body">
+      <view class="versus-head">
+        <view class="side-card red-side">
+          <text class="side-caption">红方</text>
+          <text class="side-name">{{versus.redName}}</text>
+          <text class="side-score">{{versus.redScore}}</text>
+        </view>
+        <view class="net-card">
+          <text class="net-lead {{versus.outcome === 'red' ? 'net-red' : (versus.outcome === 'blue' ? 'net-blue' : '')}}">{{versus.leadText}}</text>
+          <text class="j-small j-muted">净胜 {{versus.marginText}}</text>
+        </view>
+        <view class="side-card blue-side">
+          <text class="side-caption">蓝方</text>
+          <text class="side-name">{{versus.blueName}}</text>
+          <text class="side-score">{{versus.blueScore}}</text>
+        </view>
+      </view>
+
+      <scroll-view class="score-scroll" scroll-y>
+        <view class="versus-dims">
+          <judge-ruler
+            wx:for="{{versus.dims}}"
+            wx:key="key"
+            label="{{item.name}}"
+            value="{{item.tick}}"
+            min-tick="{{item.minTick}}"
+            max-tick="{{item.maxTick}}"
+            step-tick="{{item.stepTick}}"
+            scale="{{item.scale}}"
+            decimals="{{item.decimals}}"
+            bidirectional="{{true}}"
+            disabled="{{locked}}"
+            data-dim="{{item.key}}"
+            bind:change="onRulerChange"
+            bind:edit="onRulerEdit"
+          />
+        </view>
+        <view class="deduction-row">
+          <text class="deduction-side red-text">红方行为扣分</text>
+          <view class="deduction-options">
+            <view wx:for="{{versus.redOptions}}" wx:key="key" class="ded-chip {{item.active ? 'ded-active' : ''}}" data-side="red" data-level="{{item.key}}" bindtap="onSetDeduction">{{item.label}}</view>
+          </view>
+        </view>
+        <view class="deduction-row">
+          <text class="deduction-side blue-text">蓝方行为扣分</text>
+          <view class="deduction-options">
+            <view wx:for="{{versus.blueOptions}}" wx:key="key" class="ded-chip {{item.active ? 'ded-active' : ''}}" data-side="blue" data-level="{{item.key}}" bindtap="onSetDeduction">{{item.label}}</view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 投票 -->
+    <view wx:if="{{mode === 'vote'}}" class="score-body vote-body">
+      <view class="vote-tip">请选择你认为获胜的一方，每位裁判一票。</view>
+      <view class="vote-grid">
+        <view wx:for="{{vote.breakers}}" wx:key="breakerId" class="vote-card {{item.selected ? 'vote-selected' : ''}} {{item.sideClass}}" data-id="{{item.breakerId}}" bindtap="onVote">
+          <text class="vote-side">{{item.side || '选手'}}</text>
+          <text class="vote-name">{{item.name}}</text>
+          <text class="j-small j-muted">{{item.bibNo}}</text>
+          <text class="vote-check">{{item.selected ? '已选择' : '点按选择'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="score-footer">
+      <view class="footer-summary">
+        <text wx:if="{{mode === 'audition'}}" class="j-small j-muted">将提交 {{audition.total}} 名选手的评分</text>
+        <text wx:elif="{{mode === 'versus'}}" class="j-small j-muted">红方 {{versus.redScore}} · 蓝方 {{versus.blueScore}} · 净胜 {{versus.marginText}}</text>
+        <text wx:else class="j-small j-muted">已选择：{{vote.selectedName || '未选择'}}</text>
+      </view>
+      <view wx:if="{{pendingRetry}}" class="j-btn j-btn-blue submit-btn {{submitting ? 'j-btn-disabled' : ''}}" bindtap="onRetrySubmit">{{submitting ? '重试中…' : '重试提交'}}</view>
+      <view wx:else class="j-btn j-btn-primary submit-btn {{locked ? 'j-btn-disabled' : ''}}" bindtap="onOpenSummary">检查并提交</view>
+    </view>
+  </block>
+
+  <!-- 数字键盘 -->
+  <view wx:if="{{pad.visible}}" class="j-overlay" catchtouchmove="noop">
+    <view class="j-panel pad-panel">
+      <score-pad
+        title="{{pad.title}}"
+        initial-tick="{{pad.initialTick}}"
+        min-tick="{{pad.minTick}}"
+        max-tick="{{pad.maxTick}}"
+        step-tick="{{pad.stepTick}}"
+        scale="{{pad.scale}}"
+        decimals="{{pad.decimals}}"
+        allow-negative="{{pad.allowNegative}}"
+        bind:confirm="onPadConfirm"
+        bind:cancel="onPadCancel"
+      />
+    </view>
+  </view>
+
+  <!-- 提交前汇总确认，禁止一键误提交 -->
+  <view wx:if="{{showSummary}}" class="j-overlay" catchtouchmove="noop">
+    <view class="j-panel summary-panel">
+      <view class="j-panel-title">提交前确认</view>
+      <view class="j-small j-muted mb-10">请核对本次评分。提交后如需修改，必须由裁判长退回；锁定后只能走更正流程。</view>
+      <view class="summary-row" wx:for="{{summaryRows}}" wx:key="label">
+        <text class="j-muted">{{item.label}}</text>
+        <text class="summary-value">{{item.value}}</text>
+      </view>
+      <view class="j-panel-actions">
+        <view class="j-btn j-btn-ghost" bindtap="onCloseSummary">返回修改</view>
+        <view class="j-btn j-btn-primary" bindtap="onConfirmSubmit">确认提交</view>
+      </view>
+    </view>
+  </view>
+</view>

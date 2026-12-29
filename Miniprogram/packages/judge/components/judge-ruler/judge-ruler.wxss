@@ -1,0 +1,114 @@
+.ruler {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.step {
+  width: 46px;
+  height: 52px;
+  border-radius: 10px;
+  background: #2c281d;
+  border: 1px solid #4a4333;
+  color: #f5f0e3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.step.right {
+  background: #1e3525;
+  border-color: #365a3c;
+  color: #8ff0a3;
+}
+
+.step.left {
+  background: #35211e;
+  border-color: #5c322c;
+  color: #ffb4ac;
+}
+
+.step.disabled {
+  opacity: 0.35;
+}
+
+.middle {
+  flex: 1;
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.label {
+  font-size: 13px;
+  color: #cfc6b3;
+  font-weight: 600;
+}
+
+.value {
+  font-size: 19px;
+  font-weight: 700;
+  color: #f5f0e3;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #1a1811;
+}
+
+.value.negative {
+  color: #ff9c91;
+}
+
+.ruler-track {
+  position: relative;
+  height: 20px;
+  border-radius: 7px;
+  background: #2e2a20;
+  overflow: hidden;
+}
+
+.zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(245, 240, 227, 0.4);
+}
+
+.fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+}
+
+.fill-absolute {
+  background: #6ae685;
+}
+
+.fill-positive {
+  background: #4f8df7;
+}
+
+.fill-negative {
+  background: #ef5b5b;
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 10px;
+  color: #817966;
+  font-variant-numeric: tabular-nums;
+}

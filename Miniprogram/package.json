@@ -1,0 +1,9 @@
+{
+  "name": "thunder-player-miniprogram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "开跳 Breaking 选手端原生小程序",
+  "dependencies": {
+    "@tencent-ai/workbuddy-analytics": "^0.1.4"
+  }
+}

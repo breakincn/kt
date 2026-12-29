@@ -1,0 +1,25 @@
+.detail-head {
+  padding: 36rpx 32rpx 8rpx;
+}
+
+.detail-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #111827;
+  margin-right: 16rpx;
+}
+
+.detail-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.bottom-action {
+  margin: 32rpx 24rpx 0;
+}
+
+.state-btn {
+  display: inline-flex;
+  width: 300rpx;
+}

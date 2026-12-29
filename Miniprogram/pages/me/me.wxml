@@ -1,0 +1,117 @@
+<view class="page">
+  <view wx:if="{{!isLoggedIn}}" class="state">
+    <view class="state-title">还未登录</view>
+    <view class="state-desc">登录后可完善运动员资料、提交报名并查看检录状态。</view>
+    <view class="state-action">
+      <button class="btn" hover-class="btn-hover" bindtap="onGoLogin">去登录</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="profile-hero">
+      <view class="profile-avatar">{{avatarInitial}}</view>
+      <view class="profile-info">
+        <view class="profile-name">{{username}}</view>
+        <view class="row mt-8">
+          <text class="chip chip-brand">{{roleLabel}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{isPlayer}}">
+      <view class="section-title">运动员资料</view>
+      <view class="card">
+        <view wx:if="{{loading}}" class="loading-inline">正在加载资料…</view>
+        <block wx:else>
+          <view class="field">
+            <text class="field-label">昵称 / 艺名 *</text>
+            <input class="input" placeholder="将展示在报名与赛事名单中" placeholder-class="input-placeholder" value="{{athleteForm.nickname}}" data-field="nickname" bindinput="onAthleteInput" />
+          </view>
+          <view class="field">
+            <text class="field-label">所属俱乐部 / 战队</text>
+            <input class="input" placeholder="选填" placeholder-class="input-placeholder" value="{{athleteForm.club}}" data-field="club" bindinput="onAthleteInput" />
+          </view>
+          <view class="field">
+            <text class="field-label">国家 / 地区</text>
+            <input class="input" placeholder="如 CHN / 中国" placeholder-class="input-placeholder" value="{{athleteForm.country}}" data-field="country" bindinput="onAthleteInput" />
+          </view>
+          <view class="field">
+            <text class="field-label">形象照链接</text>
+            <input class="input" placeholder="选填，图片 URL" placeholder-class="input-placeholder" value="{{athleteForm.artPhoto}}" data-field="artPhoto" bindinput="onAthleteInput" />
+          </view>
+          <button class="btn" hover-class="btn-hover" loading="{{savingAthlete}}" disabled="{{savingAthlete}}" bindtap="onSaveAthlete">保存运动员资料</button>
+          <view class="small muted mt-16">报名时系统会自动关联你的运动员档案；证件照与保险凭证可现场补验。</view>
+        </block>
+      </view>
+    </view>
+
+    <view wx:if="{{canJudge || canReview}}">
+      <view class="section-title">执裁工作台</view>
+      <view class="card">
+        <view class="kv">
+          <text class="kv-key">当前身份</text>
+          <text class="kv-val">{{roleLabel}}</text>
+        </view>
+        <view class="small muted mb-16">{{canReview ? '查看本赛事评分进度，处理退回、缺席、并列，并确认、锁定结果和排名。' : '查看分配给你的执裁任务，在平板横屏完成评分并提交。'}}</view>
+        <button class="btn" hover-class="btn-hover" bindtap="onOpenWorkbench">进入{{canReview ? '裁判长' : '裁判'}}工作台</button>
+      </view>
+    </view>
+
+    <view wx:if="{{isTenantAdmin}}">
+      <view class="section-title">工作人员管理</view>
+      <view class="card">
+        <view class="small muted mb-16">为已生成场次分配裁判并发布执裁任务，查看裁判登录码；锁定排名后维护晋级槽位映射并应用。</view>
+        <button class="btn" hover-class="btn-hover" bindtap="onOpenAdminPublish">进入执裁发布</button>
+        <button class="btn btn-ghost mt-16" hover-class="btn-hover" bindtap="onOpenAdvancement">进入晋级编排</button>
+        <button class="btn btn-ghost mt-16" hover-class="btn-hover" bindtap="onOpenScheduleManage">进入赛程管理</button>
+      </view>
+      <view class="notice">报名审核与现场检录仍从「赛事详情 → 报名审核 / 检录工作台」进入。</view>
+    </view>
+
+    <view wx:if="{{!isPlayer && !canJudge && !canReview && !isTenantAdmin}}" class="notice">
+      当前账号为{{roleLabel}}。可前往「赛事 → 赛事详情 → 报名审核 / 检录工作台」处理报名与检录。
+    </view>
+
+    <view class="section-title">云托管设置</view>
+    <view class="card">
+      <view class="kv">
+        <text class="kv-key">环境 ID</text>
+        <text class="kv-val">{{cloudEnv}}</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">传输方式</text>
+        <text class="kv-val">微信云托管内网链路（wx.cloud.callContainer）</text>
+      </view>
+      <view class="field">
+        <text class="field-label">云托管服务名称（X-WX-SERVICE）</text>
+        <input class="input" placeholder="thunderbolt-server" placeholder-class="input-placeholder" value="{{cloudServiceInput}}" bindinput="onCloudServiceInput" />
+      </view>
+      <button class="btn btn-ghost" hover-class="btn-hover" bindtap="onSaveCloudService">保存服务名称</button>
+      <view class="small muted mt-16">当前服务：{{cloudService}}。走微信内网链路，无需配置 request 合法域名；请确认云托管控制台已部署同名服务。</view>
+    </view>
+
+    <view wx:if="{{errorText}}" class="notice notice-bad">{{errorText}}</view>
+
+    <view class="section-title">关于</view>
+    <view class="card">
+      <view class="kv">
+        <text class="kv-key">应用</text>
+        <text class="kv-val">开跳街舞赛事系统 · 选手端</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">版本</text>
+        <text class="kv-val">v1.0.0（原生微信小程序）</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">接口</text>
+        <text class="kv-val">Thunderbolt Server API v1</text>
+      </view>
+    </view>
+
+    <view class="logout-wrap">
+      <button class="btn btn-danger" hover-class="btn-hover" bindtap="onLogout">退出登录</button>
+    </view>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

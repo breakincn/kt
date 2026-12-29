@@ -1,0 +1,136 @@
+<view class="page">
+  <view class="page-head">
+    <view class="page-head-title">报名设置</view>
+    <view class="page-head-sub">{{eventName || '为项目配置报名与检录'}} · {{activityId ? '已创建，可修改' : '尚未创建'}}</view>
+  </view>
+
+  <view wx:if="{{forbidden}}" class="state">
+    <view class="state-title">无权访问</view>
+    <view class="state-desc">{{errorText}}</view>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{loading}}" class="loading-box">正在加载报名配置…</view>
+
+    <view wx:elif="{{errorText}}" class="state">
+      <view class="state-title">加载失败</view>
+      <view class="state-desc">{{errorText}}</view>
+      <view class="state-action">
+        <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <view class="notice notice-warn">
+        报名开始后不可再修改；必须配置检录时间，选手审核通过并完成检录后才会生成参赛选手。
+      </view>
+
+      <view class="card">
+        <view class="sub-label">报名时间</view>
+        <view class="field">
+          <text class="field-label">报名开始 *</text>
+          <view class="inline-row">
+            <picker class="flex-1" mode="date" value="{{form.regStartDate}}" data-field="regStartDate" bindchange="onDateChange">
+              <view class="picker-box">
+                <text>{{form.regStartDate || '选择日期'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+            <picker class="flex-1" mode="time" value="{{form.regStartTime}}" data-field="regStartTime" bindchange="onTimeChange">
+              <view class="picker-box">
+                <text>{{form.regStartTime || '选择时间'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">报名结束 *</text>
+          <view class="inline-row">
+            <picker class="flex-1" mode="date" value="{{form.regEndDate}}" data-field="regEndDate" bindchange="onDateChange">
+              <view class="picker-box">
+                <text>{{form.regEndDate || '选择日期'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+            <picker class="flex-1" mode="time" value="{{form.regEndTime}}" data-field="regEndTime" bindchange="onTimeChange">
+              <view class="picker-box">
+                <text>{{form.regEndTime || '选择时间'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="sub-label">检录时间</view>
+        <view class="field">
+          <text class="field-label">检录开始 *</text>
+          <view class="inline-row">
+            <picker class="flex-1" mode="date" value="{{form.checkInStartDate}}" data-field="checkInStartDate" bindchange="onDateChange">
+              <view class="picker-box">
+                <text>{{form.checkInStartDate || '选择日期'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+            <picker class="flex-1" mode="time" value="{{form.checkInStartTime}}" data-field="checkInStartTime" bindchange="onTimeChange">
+              <view class="picker-box">
+                <text>{{form.checkInStartTime || '选择时间'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">检录结束 *</text>
+          <view class="inline-row">
+            <picker class="flex-1" mode="date" value="{{form.checkInEndDate}}" data-field="checkInEndDate" bindchange="onDateChange">
+              <view class="picker-box">
+                <text>{{form.checkInEndDate || '选择日期'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+            <picker class="flex-1" mode="time" value="{{form.checkInEndTime}}" data-field="checkInEndTime" bindchange="onTimeChange">
+              <view class="picker-box">
+                <text>{{form.checkInEndTime || '选择时间'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="field">
+          <text class="field-label">人数上限 *</text>
+          <input
+            class="input"
+            type="number"
+            placeholder="如 100"
+            placeholder-class="input-placeholder"
+            value="{{form.maxNumOfApps}}"
+            data-field="maxNumOfApps"
+            bindinput="onInput"
+          />
+        </view>
+
+        <view class="sub-label">必填项</view>
+        <view class="tag-list">
+          <view
+            class="tag {{item.selected ? 'tag-active' : ''}}"
+            wx:for="{{inputFieldOptions}}"
+            wx:key="value"
+            data-field="{{item.value}}"
+            bindtap="onToggleField"
+          >{{item.label}}{{item.locked ? '（必选）' : ''}}</view>
+        </view>
+
+        <view class="sub-label">费用</view>
+        <view class="small muted">免费（当前版本仅支持免费报名）</view>
+
+        <button class="btn mt-16" hover-class="btn-hover" loading="{{saving}}" disabled="{{saving}}" bindtap="onSubmit">
+          {{activityId ? '保存修改' : '创建报名活动'}}
+        </button>
+      </view>
+    </block>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

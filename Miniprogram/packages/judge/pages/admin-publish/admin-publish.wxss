@@ -1,0 +1,337 @@
+@import "../../common/judge.wxss";
+
+.top-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.selector-card {
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.selector-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.selector-row:last-child {
+  margin-bottom: 0;
+}
+
+.selector-label {
+  width: 40px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #a8a08e;
+}
+
+.chips-scroll {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.chips-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.battle-card {
+  margin-bottom: 10px;
+}
+
+.battle-card > .j-between {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.battle-empty {
+  margin-top: 6px;
+}
+
+.battles-scroll {
+  width: 100%;
+  white-space: nowrap;
+  margin-top: 8px;
+}
+
+.battle-line {
+  padding-bottom: 2px;
+}
+
+.battle-chip {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #191711;
+  border: 1px solid #3b3528;
+  white-space: nowrap;
+}
+
+.battle-chip-active {
+  background: #1c2c1e;
+  border-color: #6ae685;
+}
+
+.empty-pick {
+  padding: 18px 16px;
+  text-align: center;
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.admin-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+
+.admin-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-col .j-card + .j-card {
+  margin-top: 0;
+}
+
+.players-row {
+  margin-top: 8px;
+}
+
+.participant {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: #2a261c;
+  font-size: 14px;
+}
+
+.participant.side-red {
+  background: #45201d;
+  color: #ffc4bb;
+}
+
+.participant.side-blue {
+  background: #1b3154;
+  color: #b9d4ff;
+}
+
+.participant-side {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.meta-row {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #a8a08e;
+}
+
+.blocker-list {
+  margin-top: 8px;
+}
+
+.blocker-list .j-blocker:last-child {
+  margin-bottom: 0;
+}
+
+.rule-line {
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.rule-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rule-label {
+  width: 56px;
+}
+
+.picker-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-box {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 34px;
+}
+
+.small-btn {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.jump-btn {
+  margin-top: 8px;
+}
+
+.staff-list {
+  margin-top: 6px;
+}
+
+.staff-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #191711;
+  border: 1px solid #302b20;
+  margin-top: 6px;
+}
+
+.staff-checked {
+  border-color: #6ae685;
+  background: #1a2a1d;
+}
+
+.staff-disabled {
+  opacity: 0.78;
+}
+
+.check-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid #6b6352;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #102014;
+  flex-shrink: 0;
+}
+
+.check-box-on {
+  background: #6ae685;
+  border-color: #6ae685;
+}
+
+.staff-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.staff-code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.code-text {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #f5f0e3;
+}
+
+.section-sub {
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #d9d1bf;
+}
+
+.staff-hint {
+  margin-top: 8px;
+}
+
+.op-line {
+  margin-top: 8px;
+}
+
+.op-actions {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.op-hint {
+  margin-top: 6px;
+}
+
+.op-cancel-published {
+  margin-top: 10px;
+  display: inline-flex;
+}
+
+.pub-item {
+  padding: 10px 0;
+  border-bottom: 1px solid #302b20;
+}
+
+.pub-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.pub-players {
+  margin-top: 4px;
+  color: #d9d1bf;
+}
+
+.pub-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.match-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.match-option {
+  width: calc(50% - 5px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #191711;
+  border: 1px solid #3b3528;
+}
+
+.j-card .j-notice {
+  margin-top: 8px;
+}

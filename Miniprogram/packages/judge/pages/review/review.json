@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "裁判长复核",
+  "navigationBarBackgroundColor": "#15130c",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#14120c",
+  "pageOrientation": "portrait",
+  "disableScroll": true,
+  "usingComponents": {}
+}

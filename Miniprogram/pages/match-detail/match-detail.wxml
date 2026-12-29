@@ -1,0 +1,80 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading-box">正在加载赛事详情…</view>
+
+  <view wx:elif="{{errorText}}" class="state">
+    <view class="state-title">加载失败</view>
+    <view class="state-desc">{{errorText}}</view>
+    <view class="state-action">
+      <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="hero">
+      <image wx:if="{{match.visual}}" class="hero-bg" src="{{match.visual}}" mode="aspectFill" />
+      <view wx:else class="hero-fallback">{{match.initial}}</view>
+      <view class="hero-mask">
+        <view class="hero-title">{{match.name}}</view>
+        <view class="hero-sub" wx:if="{{match.dateText}}">{{match.dateText}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="kv" wx:if="{{match.seasonName}}">
+        <text class="kv-key">所属赛季</text>
+        <text class="kv-val">{{match.seasonName}}</text>
+      </view>
+      <view class="kv" wx:if="{{match.statusLabel}}">
+        <text class="kv-key">赛事状态</text>
+        <text class="kv-val">{{match.statusLabel}}</text>
+      </view>
+      <view class="kv" wx:if="{{match.address}}">
+        <text class="kv-key">比赛地点</text>
+        <text class="kv-val">{{match.address}}</text>
+      </view>
+      <view class="kv" wx:if="{{match.dateText}}">
+        <text class="kv-key">比赛时间</text>
+        <text class="kv-val">{{match.dateText}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{introText}}">
+      <view class="section-title">赛事介绍</view>
+      <view class="card">
+        <view class="pre-wrap intro-text">{{introText}}</view>
+      </view>
+    </view>
+
+    <view class="section-title">
+      <text>报名项目</text>
+      <text class="section-sub">{{activities.length}} 个</text>
+    </view>
+
+    <view wx:if="{{activities.length === 0}}" class="state">
+      <view class="state-title">暂无可报名项目</view>
+      <view class="state-desc">主办方还没有为该赛事开放报名活动。</view>
+    </view>
+
+    <view class="card activity-card" wx:for="{{activities}}" wx:key="activityId" data-id="{{item.activityId}}" bindtap="onTapActivity">
+      <view class="row-between">
+        <view class="item-title flex-1 ellipsis">{{item.eventName}}</view>
+        <text class="chip {{item.statusCls}}">{{item.statusLabel}}</text>
+      </view>
+      <view class="activity-meta">{{item.metaText}} · {{item.feeText}}</view>
+      <view class="activity-time" wx:if="{{item.regTimeText}}">报名时间：{{item.regTimeText}}</view>
+      <view class="activity-cta">查看项目详情与报名 ›</view>
+    </view>
+
+    <view wx:if="{{isStaff}}" class="staff-block">
+      <view class="notice">当前账号为租户管理员，可进入报名审核与检录工作台，或发布本赛事的执裁任务。</view>
+      <button class="btn" hover-class="btn-hover" bindtap="onOpenCheckin">进入报名审核 / 检录工作台</button>
+      <button class="btn btn-ghost mt-16" hover-class="btn-hover" bindtap="onOpenPublish">进入执裁发布</button>
+      <button class="btn btn-ghost mt-16" hover-class="btn-hover" bindtap="onOpenEvents">项目管理</button>
+      <button class="btn btn-ghost mt-16" hover-class="btn-hover" bindtap="onOpenPhases">阶段管理</button>
+      <button class="btn btn-ghost mt-16" hover-class="btn-hover" bindtap="onOpenSchedule">赛程编排</button>
+      <button class="btn btn-ghost mt-16" hover-class="btn-hover" bindtap="onOpenOfficials">裁判管理</button>
+    </view>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

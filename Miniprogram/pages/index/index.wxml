@@ -1,0 +1,5 @@
+<view class="splash">
+  <image class="splash-mark" src="/images/ktjw.png" mode="aspectFill" />
+  <text class="splash-title">开跳街舞赛事系统</text>
+  <text class="splash-sub">选手端 · 正在进入…</text>
+</view>

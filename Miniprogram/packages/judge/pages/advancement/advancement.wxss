@@ -1,0 +1,171 @@
+@import "../../common/judge.wxss";
+
+.top-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.match-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.match-option {
+  width: calc(50% - 5px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #191711;
+  border: 1px solid #3b3528;
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.adv-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.adv-col {
+  min-width: 0;
+}
+
+.source-group {
+  margin-top: 10px;
+}
+
+.source-group-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #d9d1bf;
+  margin-bottom: 4px;
+}
+
+.source-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: #191711;
+  border: 1px solid #302b20;
+  font-size: 14px;
+}
+
+.source-row-active {
+  border-color: #6ae685;
+  background: #1c2c1e;
+}
+
+.rank-no {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: #2c281d;
+  color: #f1d07c;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.source-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.slot-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  margin-top: 8px;
+  border-radius: 10px;
+  background: #191711;
+  border: 1px solid #302b20;
+}
+
+.slot-item-active {
+  border-color: #6ae685;
+  background: #1c2c1e;
+}
+
+.slot-item-disabled {
+  opacity: 0.72;
+}
+
+.slot-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.selected-card {
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.selected-summary {
+  min-width: 0;
+}
+
+.selected-hint {
+  margin-top: 8px;
+}
+
+.mapping-item {
+  padding: 10px 0;
+  border-bottom: 1px solid #302b20;
+}
+
+.mapping-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.mapping-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.mapping-actions {
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.small-btn {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.blocked-text {
+  margin-top: 3px;
+  color: #f1d07c;
+}
+
+.j-card + .j-card {
+  margin-top: 10px;
+}
+
+.selected-card .j-between,
+.mapping-item .j-between {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}

@@ -1,0 +1,216 @@
+<view class="j-page">
+  <view class="j-top">
+    <view class="top-left">
+      <view class="j-btn j-btn-ghost" bindtap="onBack">返回</view>
+      <view>
+        <view class="j-title">执裁发布</view>
+        <view class="j-sub">{{matchName || '选择赛事后发布执裁任务'}}</view>
+      </view>
+    </view>
+    <view class="j-actions">
+      <view class="j-btn j-btn-ghost" bindtap="onOpenAdvancement">晋级编排</view>
+      <view class="j-btn j-btn-ghost" bindtap="onRefresh">{{refreshing ? '刷新中…' : '刷新'}}</view>
+    </view>
+  </view>
+
+  <scroll-view class="j-scroll" scroll-y refresher-enabled="{{true}}" refresher-triggered="{{refreshing}}" bindrefresherrefresh="onPullDown">
+    <block wx:if="{{needMatchPick}}">
+      <view class="j-card">
+        <view class="card-title">选择赛事</view>
+        <view wx:if="{{loading}}" class="j-small j-muted">正在加载赛事…</view>
+        <view wx:elif="{{errorText}}">
+          <view class="j-blocker">{{errorText}}</view>
+          <view class="j-btn" bindtap="onRetry">重新加载</view>
+        </view>
+        <view wx:elif="{{!matches.length}}" class="j-small j-muted">暂无可选择的赛事</view>
+        <view wx:else class="match-grid">
+          <view wx:for="{{matches}}" wx:key="id" class="match-option" data-id="{{item.id}}" bindtap="onSelectMatch">
+            <text class="j-strong">{{item.name}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view wx:elif="{{loading}}" class="j-empty">
+      <text class="j-empty-title">正在加载发布数据…</text>
+    </view>
+
+    <view wx:elif="{{errorText}}" class="j-card">
+      <view class="j-blocker">{{errorText}}</view>
+      <view class="j-btn" bindtap="onRetry">重新加载</view>
+    </view>
+
+    <block wx:else>
+      <view class="j-card selector-card">
+        <view wx:if="{{events.length}}" class="selector-row">
+          <text class="selector-label">赛项</text>
+          <scroll-view class="chips-scroll" scroll-x>
+            <view class="chips-line">
+              <view wx:for="{{events}}" wx:key="id" class="j-tab {{item.selected ? 'j-tab-active' : ''}}" data-id="{{item.id}}" bindtap="onSelectEvent">{{item.name}}</view>
+            </view>
+          </scroll-view>
+        </view>
+        <view wx:if="{{phases.length}}" class="selector-row">
+          <text class="selector-label">阶段</text>
+          <scroll-view class="chips-scroll" scroll-x>
+            <view class="chips-line">
+              <view wx:for="{{phases}}" wx:key="id" class="j-tab {{item.selected ? 'j-tab-active' : ''}}" data-id="{{item.id}}" bindtap="onSelectPhase">{{item.name}}</view>
+            </view>
+          </scroll-view>
+        </view>
+        <block wx:if="{{!events.length}}">
+          <view class="j-small j-muted">本赛事暂无赛项，请先创建项目。</view>
+          <view class="j-btn j-btn-ghost small-btn jump-btn" bindtap="onOpenEventManage">去创建项目</view>
+        </block>
+        <block wx:elif="{{!phases.length}}">
+          <view class="j-small j-muted">该赛项暂无阶段。</view>
+          <view class="j-btn j-btn-ghost small-btn jump-btn" bindtap="onOpenPhaseManage">去配置阶段</view>
+        </block>
+      </view>
+
+      <view wx:if="{{phases.length}}" class="j-card battle-card">
+        <view class="j-between">
+          <view class="card-title">场次</view>
+          <view class="j-small j-muted">仅支持已确定选手、恰好一个计分轮的场次</view>
+        </view>
+        <block wx:if="{{battlesLoading}}">
+          <view class="j-small j-muted">正在加载场次…</view>
+        </block>
+        <block wx:elif="{{!battles.length}}">
+          <view class="j-small j-muted battle-empty">该阶段暂无场次。请先在赛程编排中保存单元并生成场次。</view>
+          <view class="j-btn j-btn-ghost small-btn jump-btn" bindtap="onOpenScheduleManage">去赛程编排</view>
+        </block>
+        <scroll-view wx:else class="battles-scroll" scroll-x>
+          <view class="chips-line battle-line">
+            <view wx:for="{{battles}}" wx:key="id" class="battle-chip {{item.selected ? 'battle-chip-active' : ''}}" data-id="{{item.id}}" bindtap="onSelectBattle">
+              <text class="j-strong">{{item.label}}</text>
+              <text class="j-small j-muted">{{item.sub}}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view wx:if="{{!selectedBattleId}}" class="j-card empty-pick">
+        <view class="j-small j-muted">{{preflightError || '请选择一个场次进行发布前预检。'}}</view>
+      </view>
+
+      <view wx:else class="admin-grid">
+        <view class="admin-col">
+          <view class="j-card">
+            <view class="j-between">
+              <view class="card-title">发布前预检</view>
+              <text wx:if="{{preflight}}" class="j-chip {{preflight.blockers.length ? 'j-chip-red' : 'j-chip-green'}}">{{preflight.blockers.length ? '有阻断 ' + preflight.blockers.length + ' 项' : '预检通过'}}</text>
+            </view>
+            <view wx:if="{{preflightLoading}}" class="j-small j-muted">正在预检场次…</view>
+            <block wx:else>
+              <view wx:if="{{preflightError}}" class="j-blocker">{{preflightError}}</view>
+              <block wx:if="{{preflight}}">
+                <view class="j-small j-muted">{{preflight.battleLabel}}</view>
+                <view class="players-row j-wrap">
+                  <view wx:for="{{preflight.players}}" wx:key="breakerId" class="participant {{item.sideClass}}">
+                    <text wx:if="{{item.side}}" class="participant-side">{{item.side}}</text>
+                    <text class="j-strong">{{item.name}}</text>
+                    <text wx:if="{{item.bibNo}}" class="j-small j-muted">#{{item.bibNo}}</text>
+                  </view>
+                </view>
+                <view class="meta-row">{{preflight.roundsText}}</view>
+                <view wx:if="{{preflight.blockers.length}}" class="blocker-list">
+                  <view wx:for="{{preflight.blockers}}" wx:key="*this" class="j-blocker">{{item}}</view>
+                </view>
+                <view wx:if="{{preflight.ruleText}}" class="rule-line">
+                  <text class="j-small j-muted">评分规则（{{preflight.ruleSourceLabel}}）：</text>
+                  <text class="j-small">{{preflight.ruleText}}</text>
+                </view>
+                <view class="rule-picker-row">
+                  <text class="j-label rule-label">规则版本</text>
+                  <picker class="picker-wrap" mode="selector" range="{{ruleLabels}}" value="{{ruleIndex}}" bindchange="onRuleChange" disabled="{{publishedForBattle || busy}}">
+                    <view class="j-input picker-box">{{ruleLabel}}</view>
+                  </picker>
+                  <view wx:if="{{preflight.canSwap}}" class="j-btn j-btn-ghost small-btn {{publishedForBattle ? 'j-btn-disabled' : ''}}" bindtap="onSwapSides">交换红蓝</view>
+                </view>
+              </block>
+              <view wx:else class="j-small j-muted">暂未获取预检结果</view>
+            </block>
+          </view>
+
+          <view class="j-card">
+            <view class="j-between">
+              <view class="card-title">分配评分裁判</view>
+              <text class="j-small j-muted">已选 {{selectedJudgeCount}} 人</text>
+            </view>
+            <view wx:if="{{!judges.length}}" class="j-notice">本赛事没有可用裁判账号。裁判需具备裁判角色、未封禁且已开通登录码账号。</view>
+            <view wx:if="{{!judges.length}}" class="j-btn j-btn-ghost small-btn jump-btn" bindtap="onOpenOfficialsManage">去裁判管理</view>
+            <view wx:else class="staff-list">
+              <view wx:for="{{judges}}" wx:key="officialId" class="staff-item {{item.checked ? 'staff-checked' : ''}} {{publishedForBattle ? 'staff-disabled' : ''}}" data-id="{{item.officialId}}" bindtap="onToggleJudge">
+                <view class="check-box {{item.checked ? 'check-box-on' : ''}}">{{item.checked ? '✓' : ''}}</view>
+                <view class="staff-main">
+                  <text class="j-strong">{{item.name}}</text>
+                  <text class="j-small j-muted"> 裁判</text>
+                </view>
+                <view class="staff-code">
+                  <text class="j-small j-muted">登录码</text>
+                  <text class="code-text">{{item.loginCode || '未生成'}}</text>
+                </view>
+              </view>
+            </view>
+
+            <view class="section-sub">独立确认人（裁判长 / 主评审）</view>
+            <view wx:if="{{!reviewers.length}}" class="j-notice">未检测到可用的独立裁判长或主评审。发布前至少需要一名未参与本场评分且有有效账号的裁判长/主评审。</view>
+            <view wx:else class="staff-list">
+              <view wx:for="{{reviewers}}" wx:key="officialId" class="staff-item">
+                <view class="staff-main">
+                  <text class="j-strong">{{item.name}}</text>
+                  <text class="j-small j-muted"> {{item.roleLabel}}</text>
+                </view>
+                <view class="staff-code">
+                  <text class="j-small j-muted">登录码</text>
+                  <text class="code-text">{{item.loginCode || '未生成'}}</text>
+                </view>
+              </view>
+            </view>
+            <view class="j-small j-muted staff-hint">登录码仅供租户管理员分发给对应工作人员，用于小程序登录执裁工作台；同一人可登录裁判端或裁判长端。</view>
+          </view>
+        </view>
+
+        <view class="admin-col">
+          <view class="j-card">
+            <view class="card-title">发布操作</view>
+            <view wx:if="{{publishedForBattle}}" class="j-notice">本场已发布{{battlePublication && battlePublication.firstSubmittedAt ? '，且已有评分提交。' : '；裁判尚未提交评分时可取消发布。'}}</view>
+            <view wx:elif="{{battlePublication && battlePublication.status === 'draft'}}" class="j-notice">本场已有发布草稿（第 {{battlePublication.version}} 版，{{battlePublication.judgeCount}} 名裁判）{{dirty ? '；当前有未保存的修改。' : '。'}}</view>
+            <view wx:elif="{{selectedBattleId}}" class="j-small j-muted">保存草稿不会下发任务；发布后裁判才会在工作台看到任务。</view>
+            <view class="j-small j-muted op-line">评分裁判已选 {{selectedJudgeCount}} 人 · 独立确认人{{hasReviewer ? '已具备' : '缺失'}}</view>
+            <view class="j-actions op-actions">
+              <view class="j-btn {{canSave ? 'j-btn-primary' : 'j-btn-disabled'}}" bindtap="onSaveDraft">{{busy ? '处理中…' : (draftId ? '保存草稿修改' : '保存草稿')}}</view>
+              <view wx:if="{{draftId}}" class="j-btn {{canPublishDraft ? 'j-btn-blue' : 'j-btn-disabled'}}" bindtap="onPublishDraft">发布任务</view>
+              <view wx:if="{{draftId}}" class="j-btn j-btn-danger {{canCancelDraft ? '' : 'j-btn-disabled'}}" bindtap="onCancelDraft">取消草稿</view>
+            </view>
+            <view wx:if="{{draftId && dirty}}" class="j-small j-muted op-hint">有未保存的修改，请先保存草稿再发布。</view>
+            <view wx:if="{{publishedForBattle && battlePublication && !battlePublication.firstSubmittedAt}}" class="j-btn j-btn-danger small-btn op-cancel-published" data-id="{{battlePublication.id}}" bindtap="onCancelPublication">取消本场发布</view>
+          </view>
+
+          <view class="j-card">
+            <view class="card-title">本赛事发布记录</view>
+            <view wx:if="{{!publications.length}}" class="j-small j-muted">暂无发布记录</view>
+            <view wx:for="{{publications}}" wx:key="id" class="pub-item">
+              <view class="j-between">
+                <view>
+                  <view class="j-strong">{{item.title}}</view>
+                  <view class="j-small j-muted">{{item.battleLabel}} · {{item.judgeCount}} 名裁判 · 第 {{item.version}} 版</view>
+                </view>
+                <text class="j-chip {{item.statusClass}}">{{item.statusLabel}}</text>
+              </view>
+              <view class="j-small pub-players">{{item.participantsText}}</view>
+              <view class="pub-foot">
+                <text class="j-small j-muted">{{item.timeText ? (item.status === 'published' ? '发布于 ' : '更新于 ') + item.timeText : ''}}{{item.firstSubmittedAt ? ' · 已有评分' : ''}}</text>
+                <view class="j-actions">
+                  <view wx:if="{{item.status === 'draft'}}" class="j-btn j-btn-blue small-btn" data-id="{{item.id}}" bindtap="onPublishPublication">发布</view>
+                  <view wx:if="{{item.status !== 'cancelled' && !item.firstSubmittedAt}}" class="j-btn j-btn-danger small-btn" data-id="{{item.id}}" bindtap="onCancelPublication">取消</view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </scroll-view>
+</view>

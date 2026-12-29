@@ -1,0 +1,52 @@
+<view class="j-page">
+  <view class="j-top">
+    <view>
+      <view class="j-title">裁判长复核</view>
+      <view class="j-sub">{{roleLabel}} · 待确认 {{pendingCount}} · 已锁定 {{lockedCount}}</view>
+    </view>
+    <view class="j-actions">
+      <view class="j-btn j-btn-ghost" bindtap="onPullDown">刷新</view>
+      <view class="j-btn j-btn-ghost" bindtap="onOpenRanking">锁定排名</view>
+      <view class="j-btn j-btn-ghost" bindtap="onLogout">退出</view>
+    </view>
+  </view>
+
+  <view class="j-tabs match-tabs">
+    <view class="j-tab {{selectedMatchId === '' ? 'j-tab-active' : ''}}" data-id="" bindtap="onSelectMatch">全部赛事</view>
+    <view wx:for="{{matches}}" wx:key="matchId" class="j-tab {{selectedMatchId === item.matchId ? 'j-tab-active' : ''}}" data-id="{{item.matchId}}" bindtap="onSelectMatch">{{item.matchName}}</view>
+  </view>
+
+  <scroll-view class="j-scroll" scroll-y refresher-enabled="{{true}}" refresher-triggered="{{refreshing}}" bindrefresherrefresh="onPullDown">
+    <view wx:if="{{loading && !allItems.length}}" class="j-empty">
+      <text class="j-empty-title">正在加载复核队列…</text>
+    </view>
+
+    <view wx:elif="{{errorText}}" class="j-card">
+      <view class="j-blocker">{{errorText}}</view>
+      <view class="j-btn" bindtap="onRetry">重新加载</view>
+    </view>
+
+    <view wx:elif="{{!visibleItems.length}}" class="j-empty">
+      <text class="j-empty-title">当前没有已发布的执裁场次</text>
+      <text class="j-small">请确认租户管理员已完成场次发布，或切换赛事筛选。</text>
+    </view>
+
+    <view wx:for="{{visibleItems}}" wx:key="publicationId" class="j-card review-card" data-id="{{item.publicationId}}" bindtap="onOpenDetail">
+      <view class="j-between">
+        <view>
+          <view class="card-title">{{item.title}}</view>
+          <view class="j-small j-muted">{{item.matchName}} · {{item.battleLabel}}</view>
+        </view>
+        <text class="j-chip {{item.stateClass}}">{{item.stateLabel}}</text>
+      </view>
+      <view class="participants">{{item.participantsText}}</view>
+      <view class="review-foot">
+        <view class="progress-text">
+          <text class="j-small j-muted">裁判提交 {{item.progress.submitted}} / {{item.progress.total}} · 缺席 {{item.progress.absent}}</text>
+          <text wx:if="{{item.blockerText}}" class="blocker-text">{{item.blockerText}}{{item.extraBlockerCount ? ' 等 ' + item.extraBlockerCount + ' 项' : ''}}</text>
+        </view>
+        <view class="j-btn {{item.canReview ? 'j-btn-primary' : 'j-btn-ghost'}}">{{item.canReview ? '进入复核' : '查看'}}</view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

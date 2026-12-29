@@ -1,0 +1,56 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading-box">正在加载赛季详情…</view>
+
+  <view wx:elif="{{errorText}}" class="state">
+    <view class="state-title">加载失败</view>
+    <view class="state-desc">{{errorText}}</view>
+    <view class="state-action">
+      <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="hero">
+      <image wx:if="{{season.visual}}" class="hero-bg" src="{{season.visual}}" mode="aspectFill" />
+      <view wx:else class="hero-fallback">{{season.initial}}</view>
+      <view class="hero-mask">
+        <view class="hero-title">{{season.name}}</view>
+        <view class="hero-sub" wx:if="{{season.dateText}}">创建于 {{season.dateText}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{introText}}">
+      <view class="section-title">赛季简介</view>
+      <view class="card">
+        <view class="pre-wrap intro-text">{{introText}}</view>
+      </view>
+    </view>
+
+    <view class="section-title">
+      <text>旗下赛事</text>
+      <text class="section-sub">{{matches.length}} 场</text>
+    </view>
+
+    <view wx:if="{{matches.length === 0}}" class="state">
+      <view class="state-title">暂无赛事</view>
+      <view class="state-desc">该赛季下还没有发布赛事。</view>
+    </view>
+
+    <view class="item-card" wx:for="{{matches}}" wx:key="id" data-id="{{item.id}}" bindtap="onTapMatch">
+      <view class="cover">
+        <image wx:if="{{item.visual}}" class="cover-img" src="{{item.visual}}" mode="aspectFill" />
+        <view wx:else class="cover-fallback">{{item.initial}}</view>
+      </view>
+      <view class="item-body">
+        <view class="item-title">{{item.name}}</view>
+        <view class="item-desc" wx:if="{{item.dateText}}">{{item.dateText}}</view>
+        <view class="row mt-8" wx:if="{{item.statusLabel}}">
+          <text class="chip chip-brand">{{item.statusLabel}}</text>
+        </view>
+      </view>
+      <text class="item-arrow">›</text>
+    </view>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

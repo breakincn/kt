@@ -1,0 +1,205 @@
+.login-page {
+  min-height: 100vh;
+  padding-bottom: calc(64rpx + env(safe-area-inset-bottom));
+  background: #f4f5f7;
+}
+
+/* 顶部深色品牌区独立成块：不再用「固定高度渐变」当背景，
+   避免品牌区高度变化时分栏控件骑在深浅分界线上、文字看不清 */
+.login-hero {
+  position: relative;
+  padding: 80rpx 0 136rpx;
+  background: linear-gradient(180deg, #0f172a 0%, #1f2937 100%);
+  /* 与下方分栏卡片同心：60rpx = 卡片圆角 28rpx + 卡片左右边距 32rpx，
+     两条弧线圆心重合，深色区等宽包住卡片左上/右上转角 */
+  border-bottom-left-radius: 60rpx;
+  border-bottom-right-radius: 60rpx;
+  overflow: hidden;
+}
+
+.login-hero::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -160rpx;
+  width: 560rpx;
+  height: 560rpx;
+  margin-left: -280rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(230, 255, 0, 0.18) 0%, rgba(230, 255, 0, 0) 70%);
+  pointer-events: none;
+}
+
+.brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.brand-mark {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 28rpx;
+  overflow: hidden;
+  display: block;
+  background: #e6ff00;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.28);
+}
+
+.brand-title {
+  margin-top: 24rpx;
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.brand-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+/* 分栏控件：实心白色卡片，浮在品牌区下沿，压线也清晰可读 */
+.login-seg {
+  position: relative;
+  z-index: 2;
+  margin: -88rpx 32rpx 0;
+  padding: 10rpx;
+  background: #ffffff;
+  /* 外圆角 = 内圆角 + 内边距（28 = 18 + 10），内外圆角同心，转角处白色留边均匀 */
+  border-radius: 28rpx;
+  overflow: hidden;
+  box-shadow: 0 10rpx 30rpx rgba(15, 23, 42, 0.12);
+}
+
+.login-seg .seg-item {
+  height: 76rpx;
+  font-size: 27rpx;
+  font-weight: 500;
+  color: #6b7280;
+  border-radius: 18rpx;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.login-seg .seg-item-active {
+  background: #1d4ed8;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.login-card {
+  margin: 28rpx 32rpx;
+  padding: 36rpx 32rpx;
+}
+
+.login-card .notice {
+  margin: 24rpx 0 0;
+}
+
+.login-lead {
+  display: block;
+  margin-bottom: 28rpx;
+  font-size: 26rpx;
+  color: #4b5563;
+  line-height: 1.65;
+}
+
+.wx-btn {
+  background: #07c160;
+}
+
+.login-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 28rpx;
+}
+
+.link {
+  font-size: 26rpx;
+  color: #1d4ed8;
+  padding: 8rpx 0;
+}
+
+.panel {
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid #f0f1f3;
+}
+
+.panel-title {
+  margin-bottom: 20rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #111827;
+}
+
+.panel-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20rpx;
+}
+
+.login-tip {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 22rpx;
+  color: #6b7280;
+  line-height: 1.6;
+}
+
+.error-box {
+  margin: 0 32rpx 8rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+/* 云托管调试信息：单行省略 + 右侧操作，不再把「（点击查看）」折到第二行 */
+.server {
+  margin: 40rpx 32rpx 0;
+}
+
+.server-toggle {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  background: #e9ebf0;
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+.server-dot {
+  width: 12rpx;
+  height: 12rpx;
+  margin-right: 12rpx;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.server-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.server-action {
+  margin-left: 16rpx;
+  flex-shrink: 0;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.server-card {
+  margin: 20rpx 0 0;
+  text-align: left;
+}

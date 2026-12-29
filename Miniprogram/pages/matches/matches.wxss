@@ -1,0 +1,28 @@
+.search {
+  display: flex;
+  align-items: center;
+  margin: 24rpx 24rpx 4rpx;
+}
+
+.search-input {
+  flex: 1;
+  background: #ffffff;
+}
+
+.search-clear {
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: #1d4ed8;
+}
+
+.state-btn {
+  display: inline-flex;
+  width: 260rpx;
+}
+
+.list-foot {
+  padding: 24rpx 0 8rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #9ca3af;
+}

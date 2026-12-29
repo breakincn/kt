@@ -1,0 +1,53 @@
+.detail-head {
+  padding: 36rpx 32rpx 8rpx;
+}
+
+.detail-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #111827;
+  margin-right: 16rpx;
+}
+
+.detail-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.form-card {
+  padding-bottom: 12rpx;
+}
+
+.form-note {
+  margin: 4rpx 0 20rpx;
+  font-size: 22rpx;
+  color: #6b7280;
+  line-height: 1.7;
+}
+
+.picker-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background: #f9fafb;
+  border: 1rpx solid #e5e7eb;
+  border-radius: 16rpx;
+}
+
+.picker-text {
+  font-size: 28rpx;
+  color: #111827;
+}
+
+.picker-arrow {
+  color: #9ca3af;
+  font-size: 26rpx;
+}
+
+.state-btn {
+  display: inline-flex;
+  width: 260rpx;
+}

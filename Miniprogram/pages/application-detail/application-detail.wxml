@@ -1,0 +1,59 @@
+<view class="page">
+  <view wx:if="{{loading && !item}}" class="loading-box">正在加载报名详情…</view>
+
+  <view wx:elif="{{errorText && !item}}" class="state">
+    <view class="state-title">无法查看报名详情</view>
+    <view class="state-desc">{{errorText}}</view>
+    <view class="state-action">
+      <button class="btn btn-ghost state-btn" bindtap="onBackToList">返回报名列表</button>
+    </view>
+  </view>
+
+  <block wx:elif="{{item}}">
+    <view class="detail-head">
+      <view class="row-between">
+        <view class="detail-title flex-1">{{item.eventName}}</view>
+        <text class="chip {{item.stateCls}}">{{item.stateLabel}}</text>
+      </view>
+      <view class="detail-sub" wx:if="{{item.matchName}}">{{item.matchName}}</view>
+      <view class="detail-sub" wx:if="{{item.eventMeta}}">{{item.eventMeta}}</view>
+    </view>
+
+    <view class="notice">{{tipText}}</view>
+
+    <view class="card">
+      <view class="kv" wx:if="{{item.bibNo}}">
+        <text class="kv-key">参赛号码</text>
+        <text class="kv-val strong">{{item.bibNo}}</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">报名类型</text>
+        <text class="kv-val">{{item.typeLabel}}</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">报名人</text>
+        <text class="kv-val">{{item.name}}</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">手机号</text>
+        <text class="kv-val">{{item.phone}}</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">提交时间</text>
+        <text class="kv-val">{{item.createdText || '-'}}</text>
+      </view>
+      <view class="kv" wx:if="{{item.updatedText}}">
+        <text class="kv-key">更新时间</text>
+        <text class="kv-val">{{item.updatedText}}</text>
+      </view>
+    </view>
+
+    <view class="notice notice-warn">
+      报名审核与检录由赛事工作人员在后台处理；如状态长时间未更新，请联系赛事主办方。
+    </view>
+
+    <view class="bottom-action">
+      <button class="btn btn-ghost" hover-class="btn-hover" bindtap="onBackToList">返回报名列表</button>
+    </view>
+  </block>
+</view>

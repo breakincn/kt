@@ -1,0 +1,28 @@
+<view class="pad">
+  <view class="pad-head">
+    <text class="pad-title">{{title}}</text>
+    <text class="pad-value">{{text}}</text>
+  </view>
+  <view wx:if="{{error}}" class="pad-error">{{error}}</view>
+  <view class="pad-grid">
+    <view class="key" bindtap="onKey" data-key="7">7</view>
+    <view class="key" bindtap="onKey" data-key="8">8</view>
+    <view class="key" bindtap="onKey" data-key="9">9</view>
+    <view class="key key-func" bindtap="onKey" data-key="back">⌫</view>
+
+    <view class="key" bindtap="onKey" data-key="4">4</view>
+    <view class="key" bindtap="onKey" data-key="5">5</view>
+    <view class="key" bindtap="onKey" data-key="6">6</view>
+    <view class="key key-func" bindtap="onKey" data-key="clear">清空</view>
+
+    <view class="key" bindtap="onKey" data-key="1">1</view>
+    <view class="key" bindtap="onKey" data-key="2">2</view>
+    <view class="key" bindtap="onKey" data-key="3">3</view>
+    <view class="key key-func {{allowNegative ? '' : 'key-disabled'}}" bindtap="onKey" data-key="sign">±</view>
+
+    <view class="key" bindtap="onKey" data-key="0">0</view>
+    <view class="key {{decimals > 0 ? '' : 'key-disabled'}}" bindtap="onKey" data-key=".">.</view>
+    <view class="key key-cancel" bindtap="onKey" data-key="cancel">取消</view>
+    <view class="key key-ok" bindtap="onKey" data-key="ok">确定</view>
+  </view>
+</view>

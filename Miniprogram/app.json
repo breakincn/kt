@@ -1,0 +1,77 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/login/login",
+    "pages/seasons/seasons",
+    "pages/season-detail/season-detail",
+    "pages/matches/matches",
+    "pages/match-detail/match-detail",
+    "pages/activity-detail/activity-detail",
+    "pages/registration/registration",
+    "pages/applications/applications",
+    "pages/application-detail/application-detail",
+    "pages/checkin/checkin",
+    "pages/me/me"
+  ],
+  "window": {
+    "navigationBarTitleText": "开跳街舞",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f4f5f7",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#8a94a6",
+    "selectedColor": "#1d4ed8",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/seasons/seasons",
+        "text": "赛季"
+      },
+      {
+        "pagePath": "pages/matches/matches",
+        "text": "赛事"
+      },
+      {
+        "pagePath": "pages/applications/applications",
+        "text": "报名"
+      },
+      {
+        "pagePath": "pages/me/me",
+        "text": "我的"
+      }
+    ]
+  },
+  "subpackages": [
+    {
+      "root": "packages/judge",
+      "pages": [
+        "pages/workbench/workbench",
+        "pages/task/task",
+        "pages/score/score",
+        "pages/review/review",
+        "pages/review-detail/review-detail",
+        "pages/ranking/ranking",
+        "pages/admin-publish/admin-publish",
+        "pages/advancement/advancement"
+      ]
+    },
+    {
+      "root": "packages/admin",
+      "pages": [
+        "pages/season-create/season-create",
+        "pages/match-create/match-create",
+        "pages/event-manage/event-manage",
+        "pages/phase-manage/phase-manage",
+        "pages/activity-manage/activity-manage",
+        "pages/schedule-manage/schedule-manage",
+        "pages/officials-manage/officials-manage"
+      ]
+    }
+  ],
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,58 @@
+<view class="j-page">
+  <view class="j-top">
+    <view>
+      <view class="j-title">裁判工作台</view>
+      <view class="j-sub">{{roleLabel}} · 只显示分配给你的场次</view>
+    </view>
+    <view class="j-actions">
+      <view class="j-btn j-btn-ghost" bindtap="onPullDown">刷新</view>
+      <view wx:if="{{rankingMatchId}}" class="j-btn j-btn-ghost" bindtap="onOpenRanking">锁定排名</view>
+      <view class="j-btn j-btn-ghost" bindtap="onLogout">退出</view>
+    </view>
+  </view>
+
+  <view class="j-tabs">
+    <view wx:for="{{filters}}" wx:key="key" class="j-tab {{filter === item.key ? 'j-tab-active' : ''}}" data-key="{{item.key}}" bindtap="onFilter">
+      {{item.label}} {{item.count}}
+    </view>
+  </view>
+
+  <scroll-view class="j-scroll" scroll-y refresher-enabled="{{true}}" refresher-triggered="{{refreshing}}" bindrefresherrefresh="onPullDown">
+    <view wx:if="{{loading && !items.length}}" class="j-empty">
+      <text class="j-empty-title">正在加载执裁任务…</text>
+    </view>
+
+    <view wx:elif="{{errorText}}" class="j-card">
+      <view class="j-blocker">{{errorText}}</view>
+      <view class="j-btn" bindtap="onRetry">重新加载</view>
+    </view>
+
+    <view wx:elif="{{!visibleItems.length}}" class="j-empty">
+      <text class="j-empty-title">当前没有待处理的执裁任务</text>
+      <text class="j-small">任务由租户管理员在场次级发布入口发布。若已分配，请下拉刷新。</text>
+    </view>
+
+    <view wx:for="{{visibleItems}}" wx:key="taskId" class="j-card task-card" data-index="{{index}}" bindtap="onOpenTask">
+      <view class="j-between">
+        <view class="task-title">{{item.title}}</view>
+        <text class="j-chip {{item.stateClass}}">{{item.stateLabel}}</text>
+      </view>
+      <view class="task-battle">{{item.battleLabel}} · {{item.roundLabel}}</view>
+      <view class="task-people">{{item.participantsText}}</view>
+      <view class="j-small j-muted task-rule">{{item.ruleText}}</view>
+      <view class="task-foot">
+        <view class="progress-wrap">
+          <view class="j-small j-muted">本场提交 {{item.progress.submitted}} / {{item.progress.total}}<text wx:if="{{item.progress.absent}}"> · 缺席 {{item.progress.absent}}</text></view>
+          <view class="j-progress">
+            <view class="j-progress-bar" style="width: {{item.progressPct}}%"></view>
+          </view>
+        </view>
+        <view class="j-btn {{item.canScore ? 'j-btn-primary' : 'j-btn-ghost'}}">
+          {{item.canScore ? '进入评分' : (item.drift ? '查看异常' : '查看')}}
+        </view>
+      </view>
+      <view wx:if="{{item.returnReason}}" class="return-box">裁判长退回：{{item.returnReason}}</view>
+      <view wx:if="{{item.drift}}" class="return-box">赛程已变化，评分已暂停，请联系裁判长。</view>
+    </view>
+  </scroll-view>
+</view>

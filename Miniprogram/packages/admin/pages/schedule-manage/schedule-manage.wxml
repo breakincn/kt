@@ -1,0 +1,202 @@
+<view class="page">
+  <view class="page-head">
+    <view class="page-head-title">赛程编排</view>
+    <view class="page-head-sub">按单元安排阶段分片与舞台方案，保存后可生成场次</view>
+  </view>
+
+  <view wx:if="{{forbidden}}" class="state">
+    <view class="state-title">无权访问</view>
+    <view class="state-desc">{{errorText}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="card" wx:if="{{matches.length}}">
+      <view class="field">
+        <text class="field-label">赛事</text>
+        <picker mode="selector" range="{{matchNames}}" value="{{matchPickerIndex}}" bindchange="onMatchChange">
+          <view class="picker-box">
+            <text>{{matchLabel || '选择赛事'}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+    </view>
+
+    <view wx:if="{{loading}}" class="loading-box">正在加载赛程…</view>
+
+    <view wx:elif="{{errorText}}" class="state">
+      <view class="state-title">加载失败</view>
+      <view class="state-desc">{{errorText}}</view>
+      <view class="state-action">
+        <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <view wx:if="{{locked}}" class="readonly-tip">已有单元生成场次，赛程不可再修改。</view>
+      <view wx:if="{{resultText}}" class="result-box">{{resultText}}</view>
+      <view wx:if="{{!sections.length}}" class="notice notice-warn">
+        该赛事还没有可编排的阶段：请先在「项目管理 → 管理阶段」保存赛制。
+      </view>
+
+      <view wx:if="{{!units.length && !locked}}" class="state">
+        <view class="state-title">暂无单元</view>
+        <view class="state-desc">添加单元后，把阶段分片与舞台方案排进去。</view>
+      </view>
+
+      <view class="unit-card" wx:for="{{units}}" wx:key="key">
+        <view class="unit-head">
+          <text class="unit-title">单元 {{index + 1}}</text>
+          <view class="inline-row">
+            <text class="chip {{item.status === 'new' ? 'chip-info' : 'chip-ok'}}">{{item.status === 'new' ? '未生成' : '已生成'}}</text>
+            <block wx:if="{{!locked}}">
+              <button class="mini-btn mini-btn-plain" data-index="{{index}}" bindtap="onMoveUnitUp" disabled="{{index === 0}}">上移</button>
+              <button class="mini-btn mini-btn-plain" data-index="{{index}}" bindtap="onMoveUnitDown" disabled="{{index === units.length - 1}}">下移</button>
+              <button class="mini-btn mini-btn-danger" data-index="{{index}}" bindtap="onRemoveUnit">删除</button>
+            </block>
+          </view>
+        </view>
+
+        <view class="field">
+          <text class="field-label">预计开始</text>
+          <view class="inline-row">
+            <picker class="flex-1" mode="date" value="{{item.startDate}}" data-index="{{index}}" data-field="startDate" bindchange="onUnitDateChange" disabled="{{locked}}">
+              <view class="picker-box">
+                <text>{{item.startDate || '选择日期'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+            <picker class="flex-1" mode="time" value="{{item.startTime}}" data-index="{{index}}" data-field="startTime" bindchange="onUnitTimeChange" disabled="{{locked}}">
+              <view class="picker-box">
+                <text>{{item.startTime || '选择时间'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="field">
+          <text class="field-label">预计结束</text>
+          <view class="inline-row">
+            <picker class="flex-1" mode="date" value="{{item.endDate}}" data-index="{{index}}" data-field="endDate" bindchange="onUnitDateChange" disabled="{{locked}}">
+              <view class="picker-box">
+                <text>{{item.endDate || '选择日期'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+            <picker class="flex-1" mode="time" value="{{item.endTime}}" data-index="{{index}}" data-field="endTime" bindchange="onUnitTimeChange" disabled="{{locked}}">
+              <view class="picker-box">
+                <text>{{item.endTime || '选择时间'}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="sub-label">阶段分片（共 {{item.totalCypher}} 圈）</view>
+        <view wx:if="{{!item.sections.length}}" class="small muted">尚未添加阶段分片</view>
+        <view class="tag-list">
+          <view
+            class="tag tag-closable"
+            wx:for="{{item.sections}}"
+            wx:for-item="section"
+            wx:for-index="sectionIndex"
+            wx:key="key"
+          >
+            <text>{{section.eventName}} · {{section.phaseName}}（{{section.aliasLabel}}）× {{section.cypher}} 圈</text>
+            <block wx:if="{{!locked}}">
+              <text class="tag-close" data-index="{{index}}" data-section="{{sectionIndex}}" data-delta="-1" bindtap="onCypherStep">－</text>
+              <text class="tag-close" data-index="{{index}}" data-section="{{sectionIndex}}" data-delta="1" bindtap="onCypherStep">＋</text>
+              <text class="tag-close" data-index="{{index}}" data-section="{{sectionIndex}}" bindtap="onRemoveSection">✕</text>
+            </block>
+          </view>
+        </view>
+
+        <block wx:if="{{!locked}}">
+          <button class="mini-btn mt-16" data-index="{{index}}" bindtap="onToggleAddPanel">添加阶段分片</button>
+          <view wx:if="{{item.showAdd}}" class="referee-row mt-16">
+            <view class="field">
+              <text class="field-label">赛项</text>
+              <picker mode="selector" range="{{eventNames}}" value="{{eventIndex}}" bindchange="onAddEventChange">
+                <view class="picker-box">
+                  <text>{{eventNames[eventIndex] || '选择赛项'}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+            <view class="field">
+              <text class="field-label">阶段分片</text>
+              <picker mode="selector" range="{{sectionNames}}" value="{{sectionIndex}}" bindchange="onAddSectionChange">
+                <view class="picker-box">
+                  <text>{{sectionNames[sectionIndex] || '选择分片'}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+            <view class="field">
+              <text class="field-label">圈数</text>
+              <input class="input" type="number" value="{{addCypher}}" bindinput="onAddCypherInput" />
+            </view>
+            <button class="mini-btn" data-index="{{index}}" bindtap="onConfirmAddSection">加入单元</button>
+          </view>
+        </block>
+
+        <view class="sub-label">舞台方案</view>
+        <view class="field">
+          <text class="field-label">方案名称 *</text>
+          <input
+            class="input"
+            placeholder="如 舞台 1"
+            placeholder-class="input-placeholder"
+            value="{{item.arenaName}}"
+            data-index="{{index}}"
+            bindinput="onArenaNameInput"
+            disabled="{{locked}}"
+          />
+        </view>
+        <view wx:if="{{!item.refereeViews.length}}" class="small muted">添加阶段分片后按圈数生成裁判组</view>
+        <view
+          class="referee-row"
+          wx:for="{{item.refereeViews}}"
+          wx:for-item="row"
+          wx:for-index="rowIndex"
+          wx:key="rowIndex"
+        >
+          <view class="referee-row-title">第 {{rowIndex + 1}} 组（点选官员）</view>
+          <view class="tag-list">
+            <view
+              class="tag {{official.selected ? 'tag-active' : ''}}"
+              wx:for="{{row.officials}}"
+              wx:for-item="official"
+              wx:key="id"
+              data-index="{{index}}"
+              data-row="{{rowIndex}}"
+              data-official="{{official.id}}"
+              bindtap="onToggleReferee"
+            >{{official.name}} · {{official.typeLabel}}</view>
+          </view>
+        </view>
+
+        <button
+          class="btn mt-16"
+          wx:if="{{item.id && item.status === 'new'}}"
+          data-index="{{index}}"
+          bindtap="onGenerate"
+          loading="{{generatingId === item.id}}"
+        >生成场次</button>
+        <view class="small muted mt-8" wx:if="{{!item.id}}">保存赛程后可生成场次</view>
+      </view>
+
+      <view class="card" wx:if="{{!locked}}">
+        <button class="btn btn-ghost" bindtap="onAddUnit">添加单元</button>
+        <button class="btn mt-16" hover-class="btn-hover" loading="{{saving}}" disabled="{{saving}}" bindtap="onSave">保存赛程</button>
+      </view>
+
+      <view class="card">
+        <button class="btn btn-ghost" bindtap="onOpenPublish">进入执裁发布</button>
+      </view>
+    </block>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

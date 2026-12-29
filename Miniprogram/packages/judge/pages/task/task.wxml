@@ -1,0 +1,73 @@
+<view class="j-page">
+  <view class="j-top">
+    <view class="j-row">
+      <view class="j-btn j-btn-ghost" bindtap="onBack">返回</view>
+      <view class="title-wrap">
+        <view class="j-title">{{detail ? detail.publication.snapshot.eventName + ' · ' + detail.publication.snapshot.phaseName : '执裁任务'}}</view>
+        <view class="j-sub">{{detail ? '第 ' + (detail.publication.snapshot.battleIndex + 1) + ' 场 · ' + modeLabel : ''}}</view>
+      </view>
+    </view>
+    <view class="j-actions" wx:if="{{detail}}">
+      <text class="j-chip {{stateClass}}">{{stateLabel}}</text>
+    </view>
+  </view>
+
+  <scroll-view class="j-scroll" scroll-y>
+    <view wx:if="{{loading}}" class="j-empty"><text class="j-empty-title">正在加载任务…</text></view>
+
+    <view wx:elif="{{errorText}}" class="j-card">
+      <view class="j-blocker">{{errorText}}</view>
+      <view class="j-btn" bindtap="onRetry">重新加载</view>
+    </view>
+
+    <block wx:elif="{{detail}}">
+      <view class="j-blocker" wx:for="{{detail.blocks}}" wx:key="*this">{{item}}</view>
+
+      <view class="content-grid">
+        <view class="left-col">
+          <view class="j-card">
+            <view class="card-title">本场选手</view>
+            <view class="participant" wx:for="{{participants}}" wx:key="breakerId">
+              <text class="side-tag {{item.sideClass}}">{{item.side || '选手'}}</text>
+              <text class="participant-name">{{item.name}}</text>
+              <text class="j-small j-muted">{{item.bibNo}}</text>
+            </view>
+          </view>
+
+          <view class="j-card">
+            <view class="card-title">评分规则</view>
+            <view class="j-small j-muted">{{ruleText}}</view>
+            <view class="j-small j-muted mt-6">提交进度：{{detail.progress.submitted}} / {{detail.progress.total}}，缺席 {{detail.progress.absent}}</view>
+          </view>
+        </view>
+
+        <view class="right-col">
+          <view class="j-card">
+            <view class="j-between">
+              <view class="card-title">我的评分</view>
+              <text class="j-small j-muted">{{detail.latestCard ? '第 ' + detail.latestCard.revision + ' 版' : '尚未提交'}}</text>
+            </view>
+            <view wx:if="{{returnReason}}" class="return-box">裁判长退回：{{returnReason}}</view>
+            <view wx:if="{{summaryRows.length}}">
+              <view class="summary-row" wx:for="{{summaryRows}}" wx:key="label">
+                <text class="j-muted">{{item.label}}</text>
+                <text class="summary-value">{{item.value}}</text>
+              </view>
+            </view>
+            <view wx:else class="j-small j-muted">你还没有提交本场评分。</view>
+            <view wx:if="{{detail.task.isAbsent}}" class="j-small j-muted mt-8">已登记裁判缺席：{{detail.task.absenceReason}}</view>
+          </view>
+
+          <view class="j-card" wx:if="{{canScore}}">
+            <view class="card-title">{{detail.latestCard && detail.latestCard.status === 'returned' ? '请修改后重新提交' : '开始本场评分'}}</view>
+            <view class="j-small j-muted mb-10">只显示你自己的评分数据；其他裁判只显示提交进度。提交后如需修改，请联系裁判长退回。</view>
+            <view class="j-btn j-btn-primary big-btn" bindtap="onOpenScore">{{detail.latestCard && detail.latestCard.status === 'returned' ? '继续修改评分' : '进入评分'}}</view>
+          </view>
+          <view class="j-notice" wx:elif="{{!canScore}}">
+            {{stateLabel}}。当前不能继续录入评分。
+          </view>
+        </view>
+      </view>
+    </block>
+  </scroll-view>
+</view>

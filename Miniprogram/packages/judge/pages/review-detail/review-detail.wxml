@@ -1,0 +1,201 @@
+<view class="j-page">
+  <view class="j-top">
+    <view class="top-left">
+      <view class="j-btn j-btn-ghost" bindtap="onBack">返回</view>
+      <view class="top-title">
+        <view class="j-title">{{titleText}}</view>
+        <view class="j-sub">{{modeLabel}} · {{battleLabel}} · {{ruleText}}</view>
+      </view>
+    </view>
+    <view class="j-actions">
+      <text class="j-chip {{stateClass}}">{{stateLabel}}</text>
+      <view class="j-btn j-btn-ghost" bindtap="onRetry">刷新</view>
+    </view>
+  </view>
+
+  <scroll-view class="j-scroll" scroll-y>
+    <view wx:if="{{loading}}" class="j-empty">
+      <text class="j-empty-title">正在加载复核详情…</text>
+    </view>
+
+    <view wx:elif="{{errorText}}" class="j-card">
+      <view class="j-blocker">{{errorText}}</view>
+      <view class="j-btn" bindtap="onRetry">重新加载</view>
+    </view>
+
+    <view wx:else class="detail-grid">
+      <view class="detail-col">
+        <view class="j-card">
+          <view class="card-title">场次与选手</view>
+          <view class="j-wrap">
+            <view wx:for="{{participants}}" wx:key="breakerId" class="participant {{item.sideClass}}">
+              <text wx:if="{{item.side}}" class="participant-side">{{item.side}}</text>
+              <text class="participant-name">{{item.name}}</text>
+              <text wx:if="{{item.bibNo}}" class="j-small j-muted">#{{item.bibNo}}</text>
+            </view>
+          </view>
+          <view class="j-small j-muted progress-line">裁判提交 {{progress.submitted}} / {{progress.total}} · 缺席 {{progress.absent}}</view>
+        </view>
+
+        <view class="j-card">
+          <view class="card-title">裁判评分卡</view>
+          <view wx:if="{{!tasks.length}}" class="j-small j-muted">暂无裁判任务</view>
+          <view wx:for="{{tasks}}" wx:key="id" class="task-item">
+            <view class="j-between">
+              <view class="j-row task-head">
+                <text class="j-strong">{{item.judgeName}}</text>
+                <text class="j-chip {{item.isAbsent ? 'j-chip-red' : item.status === 'submitted' ? 'j-chip-green' : 'j-chip-yellow'}}">{{item.cardLabel}}</text>
+              </view>
+              <view class="j-actions">
+                <view wx:if="{{item.canReturn}}" class="j-btn j-btn-danger small-btn" data-id="{{item.id}}" bindtap="onReturnTask">{{acting ? '处理中…' : '退回评分'}}</view>
+                <view wx:if="{{item.canAbsence}}" class="j-btn j-btn-ghost small-btn" data-id="{{item.id}}" data-absent="{{false}}" bindtap="onAbsenceTask">记缺席</view>
+                <view wx:if="{{item.canRestore}}" class="j-btn j-btn-ghost small-btn" data-id="{{item.id}}" data-absent="{{true}}" bindtap="onAbsenceTask">恢复执裁</view>
+                <view wx:if="{{item.canCorrect}}" class="j-btn j-btn-blue small-btn" data-id="{{item.id}}" bindtap="onOpenCorrection">发起更正</view>
+              </view>
+            </view>
+            <view wx:if="{{item.absenceReason}}" class="j-small absence-line">缺席原因：{{item.absenceReason}}</view>
+            <view wx:if="{{item.returnReason}}" class="j-small return-line">退回原因：{{item.returnReason}}</view>
+            <view wx:if="{{item.cardSummary.length}}" class="summary-grid">
+              <view wx:for="{{item.cardSummary}}" wx:for-item="row" wx:key="label" class="summary-cell">
+                <text class="j-small j-muted">{{row.label}}</text>
+                <text class="j-strong">{{row.value}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="detail-col">
+        <view class="j-card">
+          <view class="j-between">
+            <view class="card-title">结果预览</view>
+            <text wx:if="{{outcomeText}}" class="j-chip {{needTieDecision ? 'j-chip-yellow' : 'j-chip-green'}}">{{outcomeText}}</text>
+          </view>
+
+          <view wx:if="{{blockers.length}}" class="blocker-list">
+            <view wx:for="{{blockers}}" wx:key="code" class="j-blocker">{{item.message}}</view>
+          </view>
+
+          <view wx:if="{{previewRows.length}}" class="preview-table">
+            <view wx:for="{{previewRows}}" wx:key="label" class="preview-row">
+              <text class="preview-label">{{item.label}}</text>
+              <text class="j-strong">{{item.value}}</text>
+            </view>
+          </view>
+          <view wx:else class="j-small j-muted">评分卡尚未满足汇总条件</view>
+
+          <view wx:if="{{!canReview}}" class="j-notice">你参与了本场评分，仅可查看，不能退回或确认。</view>
+          <view wx:elif="{{latestStatus === 'locked'}}" class="j-notice">本场结果已锁定。如需更正，请在左侧评分卡点击「发起更正」，并由另一名裁判长或主评审复核。</view>
+          <view wx:elif="{{latestStatus === 'superseded' && !canConfirm}}" class="j-notice">更正流程进行中：等待裁判重新提交评分，或处理上方阻断项后重新确认。</view>
+          <block wx:elif="{{latestStatus === 'confirmed'}}">
+            <view class="j-small j-muted action-hint">结果已确认但尚未锁定；锁定前仍可退回评分卡后重新确认。</view>
+            <view class="j-btn j-btn-primary action-full" bindtap="onLock">{{acting ? '处理中…' : '锁定并公布结果'}}</view>
+          </block>
+          <block wx:else>
+            <view wx:if="{{needTieDecision}}" class="tie-box">
+              <view class="j-small j-muted">评分汇总出现并列，必须由裁判长明确裁决：</view>
+              <view class="j-wrap tie-options">
+                <view wx:for="{{tieOptions}}" wx:key="value" class="j-tab {{tieChoice === item.value ? 'j-tab-active' : ''}}" data-value="{{item.value}}" bindtap="onTieChoice">{{item.label}}</view>
+              </view>
+              <input class="j-input tie-input" value="{{tieReason}}" bindinput="onTieReasonInput" placeholder="填写并列裁决原因（必填）" maxlength="200" />
+            </view>
+            <view class="j-btn {{canConfirm ? 'j-btn-primary' : 'j-btn-disabled'}} action-full" bindtap="onConfirm">{{acting ? '处理中…' : '确认本场结果'}}</view>
+          </block>
+        </view>
+
+        <view class="j-card">
+          <view class="j-between">
+            <view class="card-title">更正案</view>
+            <text class="j-small j-muted">锁定后更正须第二人复核</text>
+          </view>
+          <view wx:if="{{!corrections.length}}" class="j-small j-muted">暂无更正记录。{{canReview && latestStatus === 'locked' ? '如需更正，请在左侧评分卡点击「发起更正」。' : ''}}</view>
+          <view wx:for="{{corrections}}" wx:key="id" class="correction-item">
+            <view class="j-between">
+              <view class="j-row correction-head">
+                <text class="j-strong">{{item.targetJudgeName}}</text>
+                <text class="j-small j-muted">{{item.replacementJudgeName ? '→ 替换为 ' + item.replacementJudgeName : '原裁判重提'}}</text>
+              </view>
+              <text class="j-chip {{item.statusClass}}">{{item.statusLabel}}</text>
+            </view>
+            <view class="j-small correction-line">更正原因：{{item.reason}}</view>
+            <view class="j-small j-muted">{{item.requestedByName ? '发起人：' + item.requestedByName + ' · ' : ''}}{{item.requestedAtText}}</view>
+            <view wx:if="{{item.reviewedAtText}}" class="j-small j-muted">复核：{{item.reviewedByName || '—'}} · {{item.reviewedAtText}}{{item.reviewNote ? ' · 说明：' + item.reviewNote : ''}}</view>
+            <view wx:if="{{item.appliedAtText}}" class="j-small j-muted">应用时间：{{item.appliedAtText}}</view>
+            <view wx:if="{{item.canApprove}}" class="j-actions correction-actions">
+              <view class="j-btn j-btn-primary small-btn" data-id="{{item.id}}" bindtap="onApproveCorrection">{{acting ? '处理中…' : '批准更正'}}</view>
+              <view class="j-btn j-btn-danger small-btn" data-id="{{item.id}}" bindtap="onRejectCorrection">驳回</view>
+            </view>
+            <view wx:elif="{{item.status === 'requested'}}" class="j-small j-muted correction-hint">等待另一名裁判长或主评审复核。</view>
+          </view>
+        </view>
+
+        <view wx:if="{{supportsRanking}}" class="j-card">
+          <view class="j-between">
+            <view class="card-title">阶段排名</view>
+            <text wx:if="{{ranking.latestStatus}}" class="j-chip {{ranking.latestStatus === 'locked' ? 'j-chip-green' : ranking.latestStatus === 'confirmed' ? 'j-chip-blue' : 'j-chip-yellow'}}">{{ranking.latestStatus === 'locked' ? '已锁定' : ranking.latestStatus === 'confirmed' ? '已确认' : '待确认'}}</text>
+          </view>
+
+          <view wx:if="{{ranking.loading}}" class="j-small j-muted">正在生成排名预览…</view>
+          <block wx:else>
+            <view wx:if="{{ranking.error}}" class="j-blocker">{{ranking.error}}</view>
+            <block wx:if="{{ranking.loaded}}">
+              <view wx:if="{{ranking.blockers.length}}" class="blocker-list">
+                <view wx:for="{{ranking.blockers}}" wx:key="code" class="j-blocker">{{item.message}}</view>
+              </view>
+              <view wx:if="{{ranking.tieGroups.length}}" class="tie-ranking">
+                <view class="j-small tie-ranking-hint">存在并列名次，请调整顺序（靠前名次更高），确认排名时将按此排序裁定：</view>
+                <view wx:for="{{ranking.tieGroups}}" wx:for-item="group" wx:for-index="gi" wx:key="key" class="tie-group">
+                  <view class="j-small j-muted">第 {{group.rank}} 名并列</view>
+                  <view wx:for="{{group.members}}" wx:for-item="member" wx:for-index="mi" wx:key="breakerId" class="tie-member">
+                    <text class="tie-order">{{mi + 1}}</text>
+                    <text class="tie-name">{{member.bibNo ? '#' + member.bibNo + ' ' : ''}}{{member.name}}{{member.score !== '' ? '（' + member.score + '）' : ''}}</text>
+                    <view class="j-actions">
+                      <view class="j-btn j-btn-ghost tiny-btn {{mi === 0 ? 'j-btn-disabled' : ''}}" data-group="{{gi}}" data-index="{{mi}}" data-dir="-1" bindtap="onTieMove">↑</view>
+                      <view class="j-btn j-btn-ghost tiny-btn {{mi === group.members.length - 1 ? 'j-btn-disabled' : ''}}" data-group="{{gi}}" data-index="{{mi}}" data-dir="1" bindtap="onTieMove">↓</view>
+                    </view>
+                  </view>
+                </view>
+              </view>
+              <view wx:if="{{ranking.rows.length}}" class="ranking-table">
+                <view wx:for="{{ranking.rows}}" wx:key="groupMemberId" class="ranking-row">
+                  <text class="rank-no">{{item.rank}}</text>
+                  <text class="rank-name">{{item.bibNo ? '#' + item.bibNo + ' ' : ''}}{{item.name}}</text>
+                  <text class="j-strong">{{item.score}}</text>
+                </view>
+              </view>
+              <view wx:else class="j-small j-muted">暂无排名数据</view>
+
+              <view wx:if="{{ranking.latestStatus === 'locked'}}" class="j-notice">阶段排名已锁定。</view>
+              <view wx:elif="{{ranking.latestStatus === 'confirmed'}}" class="j-btn j-btn-primary action-full" bindtap="onLockRanking">{{acting ? '处理中…' : '锁定排名'}}</view>
+              <view wx:elif="{{ranking.blockingBlockers.length}}" class="j-btn j-btn-disabled action-full">排名存在阻断项</view>
+              <view wx:else class="j-actions ranking-actions">
+                <view class="j-btn j-btn-ghost" bindtap="loadRanking">刷新预览</view>
+                <view class="j-btn j-btn-primary" bindtap="onConfirmRanking">{{acting ? '处理中…' : (ranking.tieGroups.length ? '按顺序确认排名' : '确认排名')}}</view>
+              </view>
+            </block>
+            <view wx:else class="j-btn j-btn-blue action-full" bindtap="loadRanking">{{ranking.error ? '重试预览排名' : '预览阶段排名'}}</view>
+          </block>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{correctionModal.visible}}" class="j-overlay" catchtouchmove="noop">
+    <view class="j-panel correction-panel">
+      <view class="j-panel-title">发起更正 · {{correctionModal.targetJudgeName}}</view>
+      <view class="j-small j-muted">更正必须由另一名裁判长或主评审复核。原裁判可用时优先原裁判重提；原裁判不可用时指定替换裁判。</view>
+      <view class="pick-label">重提裁判</view>
+      <view class="j-wrap">
+        <view class="j-tab {{correctionModal.replacementOfficialId === '' ? 'j-tab-active' : ''}}" data-id="" bindtap="onPickReplacement">原裁判重提</view>
+        <view wx:for="{{replacementJudges}}" wx:key="officialId" class="j-tab {{correctionModal.replacementOfficialId === item.officialId ? 'j-tab-active' : ''}}" data-id="{{item.officialId}}" bindtap="onPickReplacement">替换为 {{item.name}}</view>
+      </view>
+      <view wx:if="{{!replacementJudges.length}}" class="j-small j-muted correction-no-replacement">本赛事暂无其他可用裁判可替换。</view>
+      <view class="pick-label">更正原因（必填）</view>
+      <textarea class="j-input correction-textarea" value="{{correctionModal.reason}}" bindinput="onCorrectionReasonInput" placeholder="说明需要更正的原因" maxlength="300"></textarea>
+      <view class="j-panel-actions">
+        <view class="j-btn j-btn-ghost" bindtap="onCloseCorrection">取消</view>
+        <view class="j-btn j-btn-primary" bindtap="onSubmitCorrection">{{acting ? '提交中…' : '提交更正申请'}}</view>
+      </view>
+    </view>
+  </view>
+</view>

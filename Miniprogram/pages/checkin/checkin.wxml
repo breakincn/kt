@@ -1,0 +1,108 @@
+<view class="page">
+  <view wx:if="{{forbidden}}" class="state">
+    <view class="state-title">无权使用检录工作台</view>
+    <view class="state-desc">{{errorText}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="page-head">
+      <view class="page-head-title">检录工作台</view>
+      <view class="page-head-sub">报名审核 · 现场检录（租户管理员）</view>
+    </view>
+
+    <view class="card picker-card" wx:if="{{matchNames.length}}">
+      <view class="field" wx:if="{{matchNames.length}}">
+        <text class="field-label">赛事</text>
+        <picker mode="selector" range="{{matchNames}}" value="{{matchPickerIndex}}" bindchange="onMatchChange">
+          <view class="picker-box">
+            <text class="picker-text">{{matchLabel}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+      <view class="field picker-last" wx:if="{{activityNames.length}}">
+        <text class="field-label">报名项目</text>
+        <picker mode="selector" range="{{activityNames}}" value="{{activityPickerIndex}}" bindchange="onActivityChange">
+          <view class="picker-box">
+            <text class="picker-text">{{activityLabel}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="tabs" wx:if="{{tabs.length}}">
+      <view
+        wx:for="{{tabs}}"
+        wx:key="key"
+        class="tab-item {{item.active ? 'tab-item-active' : ''}}"
+        data-tab="{{item.key}}"
+        bindtap="onTabTap"
+      >
+        <text>{{item.label}}</text>
+        <text class="tab-count">{{item.count}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{loading}}" class="loading-box">正在加载报名数据…</view>
+
+    <view wx:elif="{{errorText}}" class="state">
+      <view class="state-title">加载失败</view>
+      <view class="state-desc">{{errorText}}</view>
+      <view class="state-action">
+        <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+      </view>
+    </view>
+
+    <view wx:elif="{{filtered.length === 0}}" class="state">
+      <view class="state-title">暂无数据</view>
+      <view class="state-desc">当前筛选条件下没有报名记录。</view>
+    </view>
+
+    <block wx:else>
+      <view class="app-card" wx:for="{{filtered}}" wx:key="id">
+        <view class="row-between">
+          <view class="app-title flex-1 ellipsis">{{item.name}}</view>
+          <text class="chip {{item.stateCls}}">{{item.stateLabel}}</text>
+        </view>
+        <view class="app-meta">{{item.typeLabel}}{{item.bibNo ? ' · 号码 ' + item.bibNo : ''}}{{item.clubName ? ' · ' + item.clubName : ''}}</view>
+        <view class="app-meta">手机：{{item.phone}}</view>
+        <view class="app-meta" wx:if="{{item.idCard}}">证件：{{item.idCard}}</view>
+        <view class="app-meta" wx:if="{{item.emergency}}">紧急联系人：{{item.emergency}}</view>
+        <view class="row-between app-foot">
+          <text class="tiny muted">提交于 {{item.createdText}}</text>
+          <view class="row">
+            <block wx:if="{{item.canApprove}}">
+              <button
+                class="btn-small btn-danger action-btn"
+                data-id="{{item.id}}"
+                disabled="{{actingId === item.id}}"
+                bindtap="onReject"
+              >驳回</button>
+              <button
+                class="btn-small action-btn action-btn-main"
+                data-id="{{item.id}}"
+                loading="{{actingId === item.id}}"
+                disabled="{{actingId !== ''}}"
+                bindtap="onApprove"
+              >通过</button>
+            </block>
+            <button
+              wx:if="{{item.canCheckIn}}"
+              class="btn-small action-btn action-btn-main"
+              data-id="{{item.id}}"
+              loading="{{actingId === item.id}}"
+              disabled="{{actingId !== ''}}"
+              bindtap="onCheckIn"
+            >检录</button>
+          </view>
+        </view>
+      </view>
+      <view class="refresh-link" bindtap="onRefresh">刷新列表</view>
+    </block>
+
+    <view class="notice">流程说明：选手提交报名 → 待审核 → 通过后（需检录的活动）进入待检录 → 现场检录后变为已检录；未通过审核的报名可在报名开放期内由选手重新提交。</view>
+  </block>
+
+  <view class="footer-safe"></view>
+</view>

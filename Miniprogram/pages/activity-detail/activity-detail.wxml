@@ -1,0 +1,77 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading-box">正在加载项目详情…</view>
+
+  <view wx:elif="{{errorText}}" class="state">
+    <view class="state-title">加载失败</view>
+    <view class="state-desc">{{errorText}}</view>
+    <view class="state-action">
+      <button class="btn btn-ghost state-btn" bindtap="onRetry">重新加载</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="detail-head">
+      <view class="row-between">
+        <view class="detail-title flex-1">{{eventName}}</view>
+        <text class="chip {{status.cls}}">{{status.label}}</text>
+      </view>
+      <view class="detail-sub" wx:if="{{metaText}}">{{metaText}}</view>
+    </view>
+
+    <view class="card">
+      <view class="kv">
+        <text class="kv-key">报名时间</text>
+        <text class="kv-val">{{regTimeText || '未设置'}}</text>
+      </view>
+      <view class="kv" wx:if="{{checkInTimeText}}">
+        <text class="kv-key">检录时间</text>
+        <text class="kv-val">{{checkInTimeText}}</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">报名费用</text>
+        <text class="kv-val">{{feeText}}</text>
+      </view>
+      <view class="kv" wx:if="{{quotaText}}">
+        <text class="kv-key">名额限制</text>
+        <text class="kv-val">{{quotaText}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{requirementLines.length}}">
+      <view class="section-title">参赛要求</view>
+      <view class="card">
+        <view class="req-line" wx:for="{{requirementLines}}" wx:key="*this">{{item}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{inputLabels || uploadLabels}}">
+      <view class="section-title">需要填写 / 提交</view>
+      <view class="card">
+        <view class="req-line" wx:if="{{inputLabels}}">填写项：{{inputLabels}}</view>
+        <view class="req-line" wx:if="{{uploadLabels}}">上传项：{{uploadLabels}}</view>
+        <view class="small muted mt-8">当前小程序版本支持填写项在线提交；证件照 / 保险凭证可先提交报名，后续在现场检录时补验。</view>
+      </view>
+    </view>
+
+    <view wx:if="{{remarkText}}">
+      <view class="section-title">报名说明</view>
+      <view class="card">
+        <view class="pre-wrap intro-text">{{remarkText}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{tipText}}" class="notice">{{tipText}}</view>
+
+    <view class="bottom-space"></view>
+
+    <view class="bottom-bar">
+      <button
+        class="btn {{ctaEnabled ? '' : 'btn-disabled'}}"
+        hover-class="{{ctaEnabled ? 'btn-hover' : ''}}"
+        disabled="{{!ctaEnabled}}"
+        bindtap="onCtaTap"
+      >{{ctaText}}</button>
+      <view class="staff-link" wx:if="{{tipText}}" bindtap="onOpenCheckin">工作人员入口：报名审核 / 检录工作台</view>
+    </view>
+  </block>
+</view>

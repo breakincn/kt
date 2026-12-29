@@ -1,0 +1,111 @@
+.picker-card {
+  margin-bottom: 8rpx;
+}
+
+.picker-last {
+  margin-bottom: 0;
+}
+
+.picker-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 84rpx;
+  padding: 0 24rpx;
+  background: #f9fafb;
+  border: 1rpx solid #e5e7eb;
+  border-radius: 16rpx;
+}
+
+.picker-text {
+  font-size: 28rpx;
+  color: #111827;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.picker-arrow {
+  color: #9ca3af;
+  font-size: 26rpx;
+  margin-left: 12rpx;
+}
+
+.tabs {
+  display: flex;
+  margin: 20rpx 24rpx 4rpx;
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 8rpx;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 68rpx;
+  font-size: 26rpx;
+  color: #4b5563;
+  border-radius: 14rpx;
+}
+
+.tab-item-active {
+  background: #eef2ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.tab-count {
+  margin-left: 8rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.app-card {
+  margin: 20rpx 24rpx;
+  padding: 28rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 20rpx rgba(17, 24, 39, 0.04);
+}
+
+.app-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #111827;
+  margin-right: 16rpx;
+}
+
+.app-meta {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.app-foot {
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #f0f1f3;
+}
+
+.action-btn {
+  margin-left: 16rpx;
+}
+
+.action-btn-main {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.refresh-link {
+  padding: 8rpx 0 24rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #1d4ed8;
+}
+
+.state-btn {
+  display: inline-flex;
+  width: 260rpx;
+}

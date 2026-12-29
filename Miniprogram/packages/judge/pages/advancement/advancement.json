@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "晋级编排",
+  "navigationBarBackgroundColor": "#15130c",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#14120c",
+  "pageOrientation": "portrait",
+  "disableScroll": true,
+  "usingComponents": {}
+}

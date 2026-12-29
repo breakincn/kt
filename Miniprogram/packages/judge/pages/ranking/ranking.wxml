@@ -1,0 +1,50 @@
+<view class="j-page">
+  <view class="j-top">
+    <view class="j-row top-left">
+      <view class="j-btn j-btn-ghost" bindtap="onBack">返回</view>
+      <view>
+        <view class="j-title">阶段排名</view>
+        <view class="j-sub">仅展示裁判长已锁定的排名结果</view>
+      </view>
+    </view>
+    <view class="j-actions">
+      <view class="j-btn j-btn-ghost" bindtap="onPullDown">刷新</view>
+    </view>
+  </view>
+
+  <scroll-view class="j-scroll" scroll-y refresher-enabled="{{true}}" refresher-triggered="{{refreshing}}" bindrefresherrefresh="onPullDown">
+    <view wx:if="{{loading && !rankings.length}}" class="j-empty">
+      <text class="j-empty-title">正在加载排名…</text>
+    </view>
+
+    <view wx:elif="{{errorText}}" class="j-card">
+      <view class="j-blocker">{{errorText}}</view>
+      <view wx:if="{{matchId}}" class="j-btn" bindtap="onRetry">重新加载</view>
+    </view>
+
+    <view wx:elif="{{!rankings.length}}" class="j-empty">
+      <text class="j-empty-title">暂无已锁定的阶段排名</text>
+      <text class="j-small">裁判长确认并锁定排名后将在此展示。</text>
+    </view>
+
+    <view wx:for="{{rankings}}" wx:key="key" class="j-card ranking-card">
+      <view class="j-between">
+        <view class="card-title">{{item.title}}</view>
+        <view class="j-small j-muted">第 {{item.version}} 版{{item.lockedAtText ? ' · 锁定于 ' + item.lockedAtText : ''}}</view>
+      </view>
+      <view class="ranking-head">
+        <text class="rank-no">名次</text>
+        <text class="rank-name">选手</text>
+        <text class="rank-score">成绩</text>
+      </view>
+      <view wx:for="{{item.rows}}" wx:for-item="row" wx:key="key" class="ranking-row">
+        <text class="rank-no">{{row.rank}}</text>
+        <view class="rank-name">
+          <text class="j-strong">{{row.name}}</text>
+          <text wx:if="{{row.bibNo}}" class="j-small j-muted">  #{{row.bibNo}}</text>
+        </view>
+        <text class="rank-score j-strong">{{row.scoreText}}</text>
+      </view>
+    </view>
+  </scroll-view>
+</view>

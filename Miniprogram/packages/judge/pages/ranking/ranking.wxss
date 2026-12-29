@@ -1,0 +1,59 @@
+@import "../../common/judge.wxss";
+
+.top-left {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+}
+
+.ranking-card {
+  margin-bottom: 10px;
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ranking-head,
+.ranking-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+}
+
+.ranking-head {
+  margin-top: 8px;
+  border-bottom: 1px solid #3b3528;
+  font-size: 12px;
+  color: #a8a08e;
+}
+
+.ranking-row {
+  border-bottom: 1px solid #302b20;
+  font-size: 15px;
+}
+
+.ranking-row:last-child {
+  border-bottom: none;
+}
+
+.rank-no {
+  width: 42px;
+  flex-shrink: 0;
+  text-align: center;
+  font-weight: 700;
+  color: #f1d07c;
+}
+
+.rank-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.rank-score {
+  width: 110px;
+  flex-shrink: 0;
+  text-align: right;
+}

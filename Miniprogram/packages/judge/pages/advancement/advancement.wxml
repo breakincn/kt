@@ -1,0 +1,115 @@
+<view class="j-page">
+  <view class="j-top">
+    <view class="top-left">
+      <view class="j-btn j-btn-ghost" bindtap="onBack">返回</view>
+      <view>
+        <view class="j-title">晋级编排</view>
+        <view class="j-sub">{{matchName || '选择赛事后维护晋级槽位'}}</view>
+      </view>
+    </view>
+    <view class="j-actions">
+      <view class="j-btn j-btn-ghost" bindtap="onRefresh">{{refreshing ? '刷新中…' : '刷新'}}</view>
+    </view>
+  </view>
+
+  <scroll-view class="j-scroll" scroll-y refresher-enabled="{{true}}" refresher-triggered="{{refreshing}}" bindrefresherrefresh="onPullDown">
+    <block wx:if="{{needMatchPick}}">
+      <view class="j-card">
+        <view class="card-title">选择赛事</view>
+        <view wx:if="{{loading}}" class="j-small j-muted">正在加载赛事…</view>
+        <view wx:elif="{{errorText}}">
+          <view class="j-blocker">{{errorText}}</view>
+          <view class="j-btn" bindtap="onRetry">重新加载</view>
+        </view>
+        <view wx:elif="{{!matches.length}}" class="j-small j-muted">暂无可选择的赛事</view>
+        <view wx:else class="match-grid">
+          <view wx:for="{{matches}}" wx:key="id" class="match-option" data-id="{{item.id}}" bindtap="onSelectMatch">
+            <text class="j-strong">{{item.name}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view wx:elif="{{loading}}" class="j-empty">
+      <text class="j-empty-title">正在加载晋级数据…</text>
+    </view>
+
+    <view wx:elif="{{errorText}}" class="j-card">
+      <view class="j-blocker">{{errorText}}</view>
+      <view class="j-btn" bindtap="onRetry">重新加载</view>
+    </view>
+
+    <block wx:else>
+      <view class="adv-grid">
+        <view class="adv-col">
+          <view class="j-card">
+            <view class="j-between">
+              <view class="card-title">来源排名（已锁定）</view>
+              <text class="j-small j-muted">点选名次</text>
+            </view>
+            <view wx:if="{{!sourceGroups.length}}" class="j-notice">暂无已锁定的阶段排名。请先由裁判长确认并锁定海选/阶段排名。</view>
+            <view wx:for="{{sourceGroups}}" wx:for-item="group" wx:key="groupId" class="source-group">
+              <view class="source-group-title">{{group.eventName}} · {{group.phaseName}} · 小组 {{group.groupIndex + 1}}</view>
+              <view wx:for="{{group.rows}}" wx:for-item="row" wx:key="groupMemberId" class="source-row {{selectedSourceKey === row.key ? 'source-row-active' : ''}}" data-group="{{group.groupId}}" data-rank="{{row.rank}}" data-name="{{row.name}}" bindtap="onSelectSource">
+                <text class="rank-no">{{row.rank}}</text>
+                <text class="source-name">{{row.bibNo ? '#' + row.bibNo + ' ' : ''}}{{row.name}}</text>
+                <text class="j-strong">{{row.score}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="adv-col">
+          <view class="j-card">
+            <view class="j-between">
+              <view class="card-title">目标槽位（待确定）</view>
+              <text class="j-small j-muted">点选槽位</text>
+            </view>
+            <view wx:if="{{!targetSlots.length}}" class="j-notice">暂无未确定且未映射的晋级槽位。若目标场次已开始或已有发布记录，会在此处被阻止。</view>
+            <view wx:for="{{targetSlots}}" wx:key="breakerId" class="slot-item {{selectedSlotId === item.breakerId ? 'slot-item-active' : ''}} {{item.canMap ? '' : 'slot-item-disabled'}}" data-id="{{item.breakerId}}" bindtap="onSelectSlot">
+              <view class="slot-main">
+                <text class="j-strong">{{item.battleLabel}}</text>
+                <text class="j-small j-muted">{{item.slotLabel}}</text>
+              </view>
+              <text wx:if="{{!item.canMap}}" class="j-chip j-chip-red">{{item.blockedReason}}</text>
+              <text wx:else class="j-chip j-chip-yellow">待编排</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="j-card selected-card">
+        <view class="j-between">
+          <view class="selected-summary">
+            <view class="j-small j-muted">当前选择</view>
+            <view class="j-strong">{{selectedSourceLabel || '未选择来源名次'}} → {{selectedSlotLabel || '未选择目标槽位'}}</view>
+          </view>
+          <view class="j-btn {{canSaveMapping ? 'j-btn-primary' : 'j-btn-disabled'}}" bindtap="onSaveMapping">{{busy ? '处理中…' : '保存晋级映射'}}</view>
+        </view>
+        <view class="j-small j-muted selected-hint">保存映射不会改动任何场次；需要在下方映射列表点击「应用晋级」才会写入目标槽位。缺少映射时目标场次保持待编排，不会按索引猜测选手。</view>
+      </view>
+
+      <view class="j-card">
+        <view class="card-title">本赛事晋级映射</view>
+        <view wx:if="{{!mappings.length}}" class="j-small j-muted">暂无晋级映射</view>
+        <view wx:for="{{mappings}}" wx:key="id" class="mapping-item">
+          <view class="j-between">
+            <view class="mapping-main">
+              <view class="j-strong">{{item.sourceLine}}</view>
+              <view class="j-small j-muted">→ {{item.targetLine}}</view>
+              <view wx:if="{{item.appliedAtText}}" class="j-small j-muted">应用于 {{item.appliedAtText}}</view>
+              <view wx:if="{{item.blockedReason}}" class="j-small blocked-text">{{item.blockedReason}}</view>
+            </view>
+            <view class="j-row mapping-actions">
+              <text wx:if="{{item.applied}}" class="j-chip j-chip-green">已应用</text>
+              <block wx:else>
+                <view class="j-btn j-btn-blue small-btn {{item.canApply && !busy ? '' : 'j-btn-disabled'}}" data-id="{{item.id}}" bindtap="onApplyMapping">应用晋级</view>
+                <view class="j-btn j-btn-ghost small-btn {{item.canDelete && !busy ? '' : 'j-btn-disabled'}}" data-id="{{item.id}}" bindtap="onDeleteMapping">删除</view>
+              </block>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </scroll-view>
+</view>
