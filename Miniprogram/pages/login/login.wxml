@@ -1,10 +1,15 @@
 <view class="login-page">
   <!-- 沉浸式品牌区 -->
   <view class="login-hero">
-    <view class="hero-glow"></view>
-    <image class="brand-mark" src="/images/ktjw.png" mode="aspectFill" />
-    <text class="brand-title">开跳街舞赛事系统</text>
-    <text class="brand-sub">选手端 · 微信小程序</text>
+    <image class="hero-photo" src="/images/login-hero.jpg" mode="aspectFill" />
+    <view class="hero-scrim"></view>
+    <view class="hero-brand">
+      <image class="brand-mark" src="/images/ktjw.png" mode="aspectFill" />
+      <view class="brand-text">
+        <text class="brand-title">开跳街舞赛事系统</text>
+        <text class="brand-sub">选手端 · 微信小程序</text>
+      </view>
+    </view>
   </view>
 
   <!-- 底部登录面板 -->

@@ -12,57 +12,84 @@
 .login-hero {
   position: relative;
   flex: 1;
-  min-height: 420rpx;
+  min-height: 620rpx;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 72rpx 48rpx 128rpx;
-  /* 顶边与导航栏同色（#0b0f1a），向上无缝衔接 */
-  background: linear-gradient(180deg, #0b0f1a 0%, #161e35 52%, #0d1220 100%);
+  justify-content: flex-end;
+  padding: 72rpx 48rpx 136rpx;
+  /* 与导航栏同色（#0b0f1a），图片未加载前/加载失败的兜底底色 */
+  background: #0b0f1a;
   overflow: hidden;
 }
 
-.hero-glow {
+/* 底图：铺满上半区，按比例裁切 */
+.hero-photo {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 640rpx;
-  height: 640rpx;
-  margin: -372rpx 0 0 -320rpx;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(230, 255, 0, 0.24) 0%, rgba(230, 255, 0, 0) 68%);
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 遮罩：顶部与导航栏衔接，底部压暗保证文字可读 */
+.hero-scrim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    #0b0f1a 0%,
+    rgba(11, 15, 26, 0.35) 16%,
+    rgba(11, 15, 26, 0) 34%,
+    rgba(11, 15, 26, 0.1) 52%,
+    rgba(11, 15, 26, 0.78) 78%,
+    #0b0f1a 100%
+  );
   pointer-events: none;
 }
 
-.brand-mark {
+/* 品牌信息：左下角横向排布，避开舞者主体 */
+.hero-brand {
   position: relative;
   z-index: 1;
-  width: 128rpx;
-  height: 128rpx;
-  border-radius: 34rpx;
+  display: flex;
+  align-items: center;
+}
+
+.brand-mark {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 28rpx;
   display: block;
+  flex-shrink: 0;
   background: #e6ff00;
-  box-shadow: 0 16rpx 48rpx rgba(230, 255, 0, 0.24);
+  box-shadow: 0 12rpx 36rpx rgba(230, 255, 0, 0.28);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  margin-left: 24rpx;
 }
 
 .brand-title {
-  position: relative;
-  z-index: 1;
-  margin-top: 34rpx;
-  font-size: 44rpx;
+  font-size: 42rpx;
   font-weight: 700;
   color: #ffffff;
   letter-spacing: 2rpx;
+  line-height: 1.3;
+  text-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.5);
 }
 
 .brand-sub {
-  position: relative;
-  z-index: 1;
-  margin-top: 14rpx;
+  margin-top: 10rpx;
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.72);
   letter-spacing: 6rpx;
+  text-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.5);
 }
 
 /* ---------- 底部面板 ---------- */
