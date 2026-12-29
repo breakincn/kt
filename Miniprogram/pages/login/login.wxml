@@ -1,107 +1,109 @@
 <view class="login-page">
+  <!-- 沉浸式品牌区 -->
   <view class="login-hero">
-    <view class="brand">
-      <image class="brand-mark" src="/images/ktjw.png" mode="aspectFill" />
-      <text class="brand-title">开跳街舞赛事系统</text>
-      <text class="brand-sub">选手端 · 微信小程序</text>
-    </view>
+    <view class="hero-glow"></view>
+    <image class="brand-mark" src="/images/ktjw.png" mode="aspectFill" />
+    <text class="brand-title">开跳街舞赛事系统</text>
+    <text class="brand-sub">选手端 · 微信小程序</text>
   </view>
 
-  <view class="seg login-seg">
-    <view class="seg-item {{mode === 'wechat' ? 'seg-item-active' : ''}}" data-mode="wechat" bindtap="switchMode">微信登录</view>
-    <view class="seg-item {{mode === 'account' ? 'seg-item-active' : ''}}" data-mode="account" bindtap="switchMode">账号密码</view>
-    <view class="seg-item {{mode === 'code' ? 'seg-item-active' : ''}}" data-mode="code" bindtap="switchMode">工作人员</view>
-  </view>
-
-  <view class="card login-card" wx:if="{{mode === 'wechat'}}">
-    <text class="login-lead">使用微信身份一键进入，用于选手报名、查看赛事与检录状态。</text>
-    <button class="btn wx-btn" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="onWechatQuickLogin">微信一键登录</button>
-
-    <view class="login-links" wx:if="{{panel === ''}}">
-      <text class="link" data-panel="signup" bindtap="openPanel">首次使用？注册选手账号</text>
-      <text class="link" data-panel="bind" bindtap="openPanel">已有账号？绑定到当前微信</text>
+  <!-- 底部登录面板 -->
+  <view class="login-sheet">
+    <view class="sheet-head">
+      <text class="sheet-title">欢迎登录</text>
+      <text class="sheet-sub">报名赛事、查看检录状态都在这里</text>
     </view>
 
-    <view class="notice notice-warn" wx:if="{{hintText}}">{{hintText}}</view>
+    <view class="tabs">
+      <view class="tab {{mode === 'wechat' ? 'tab-active' : ''}}" data-mode="wechat" bindtap="switchMode">微信登录</view>
+      <view class="tab {{mode === 'account' ? 'tab-active' : ''}}" data-mode="account" bindtap="switchMode">账号密码</view>
+      <view class="tab {{mode === 'code' ? 'tab-active' : ''}}" data-mode="code" bindtap="switchMode">工作人员</view>
+    </view>
 
-    <view wx:if="{{panel === 'signup'}}" class="panel">
-      <view class="panel-title">注册并绑定微信</view>
+    <!-- 微信登录 -->
+    <view class="mode-body" wx:if="{{mode === 'wechat'}}">
+      <button class="btn btn-wx" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="onWechatQuickLogin">微信一键登录</button>
+
+      <view class="login-links" wx:if="{{panel === ''}}">
+        <text class="link" data-panel="signup" bindtap="openPanel">注册选手账号</text>
+        <view class="link-divider"></view>
+        <text class="link" data-panel="bind" bindtap="openPanel">绑定已有账号</text>
+      </view>
+
+      <view class="notice notice-warn" wx:if="{{hintText}}">{{hintText}}</view>
+
+      <view wx:if="{{panel === 'signup'}}" class="panel">
+        <view class="panel-title">注册并绑定微信</view>
+        <view class="field">
+          <input class="input" placeholder="设置登录名，如 thunder01" placeholder-class="input-placeholder" value="{{regUsername}}" data-field="regUsername" bindinput="onInput" />
+        </view>
+        <view class="field">
+          <input class="input" password placeholder="设置密码，至少 6 位" placeholder-class="input-placeholder" value="{{regPassword}}" data-field="regPassword" bindinput="onInput" />
+        </view>
+        <button class="btn btn-dark" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="submitSignup">注册并登录</button>
+        <view class="panel-foot">
+          <text class="link" data-panel="bind" bindtap="openPanel">已有账号，去绑定</text>
+          <text class="link muted" bindtap="closePanel">收起</text>
+        </view>
+      </view>
+
+      <view wx:if="{{panel === 'bind'}}" class="panel">
+        <view class="panel-title">绑定已有账号</view>
+        <view class="field">
+          <input class="input" placeholder="已注册的账号" placeholder-class="input-placeholder" value="{{bindAccount}}" data-field="bindAccount" bindinput="onInput" />
+        </view>
+        <view class="field">
+          <input class="input" password placeholder="账号密码" placeholder-class="input-placeholder" value="{{bindPassword}}" data-field="bindPassword" bindinput="onInput" />
+        </view>
+        <button class="btn btn-dark" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="submitBind">绑定并登录</button>
+        <view class="panel-foot">
+          <text class="link" data-panel="signup" bindtap="openPanel">没有账号？先注册</text>
+          <text class="link muted" bindtap="closePanel">收起</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 账号密码 -->
+    <view class="mode-body" wx:if="{{mode === 'account'}}">
       <view class="field">
-        <text class="field-label">账号（登录名）</text>
-        <input class="input" placeholder="如 thunder01" placeholder-class="input-placeholder" value="{{regUsername}}" data-field="regUsername" bindinput="onInput" />
-      </view>
-      <view class="field">
-        <text class="field-label">密码（至少 6 位）</text>
-        <input class="input" password placeholder="请设置登录密码" placeholder-class="input-placeholder" value="{{regPassword}}" data-field="regPassword" bindinput="onInput" />
-      </view>
-      <button class="btn" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="submitSignup">注册并登录</button>
-      <view class="panel-foot">
-        <text class="link" data-panel="bind" bindtap="openPanel">已有账号，去绑定</text>
-        <text class="link muted" bindtap="closePanel">收起</text>
-      </view>
-    </view>
-
-    <view wx:if="{{panel === 'bind'}}" class="panel">
-      <view class="panel-title">绑定已有账号</view>
-      <view class="field">
-        <text class="field-label">账号</text>
-        <input class="input" placeholder="已注册的账号" placeholder-class="input-placeholder" value="{{bindAccount}}" data-field="bindAccount" bindinput="onInput" />
-      </view>
-      <view class="field">
-        <text class="field-label">密码</text>
-        <input class="input" password placeholder="账号密码" placeholder-class="input-placeholder" value="{{bindPassword}}" data-field="bindPassword" bindinput="onInput" />
-      </view>
-      <button class="btn" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="submitBind">绑定并登录</button>
-      <view class="panel-foot">
-        <text class="link" data-panel="signup" bindtap="openPanel">没有账号？先注册</text>
-        <text class="link muted" bindtap="closePanel">收起</text>
-      </view>
-    </view>
-  </view>
-
-  <view class="card login-card" wx:if="{{mode === 'account'}}">
-    <text class="login-lead">使用已有账号登录。选手、租户管理员账号均可登录；租户管理员可进入报名审核与检录工作台。</text>
-    <view class="field">
-      <text class="field-label">账号</text>
-      <input class="input" placeholder="账号" placeholder-class="input-placeholder" value="{{account}}" data-field="account" bindinput="onInput" />
-    </view>
-    <view class="field">
-      <text class="field-label">密码</text>
-      <input class="input" password placeholder="密码" placeholder-class="input-placeholder" value="{{password}}" data-field="password" bindinput="onInput" />
-    </view>
-    <button class="btn" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="submitAccountLogin">登录</button>
-    <text class="login-tip">微信一键登录仅支持选手角色；租户管理员请使用账号密码登录。</text>
-  </view>
-
-  <view class="card login-card" wx:if="{{mode === 'code'}}">
-    <text class="login-lead">裁判、裁判长和主评审使用赛事工作人员登录码进入执裁工作台。请在平板横屏设备上完成评分。</text>
-    <view class="field">
-      <text class="field-label">工作人员登录码</text>
-      <input class="input" placeholder="输入 8 位登录码" placeholder-class="input-placeholder" value="{{staffCode}}" data-field="staffCode" bindinput="onInput" maxlength="8" />
-    </view>
-    <button class="btn" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="submitCodeLogin">进入执裁工作台</button>
-    <text class="login-tip">登录码由租户管理员在执裁发布页查看。请勿转发给无关人员。</text>
-  </view>
-
-  <view class="error-box" wx:if="{{errorText}}">{{errorText}}</view>
-
-  <view class="server" wx:if="{{showCloudInfo}}">
-    <view class="server-toggle" bindtap="toggleServer">
-      <view class="server-dot"></view>
-      <text class="server-text">微信云托管：{{cloudEnv}} / {{cloudService}}</text>
-      <text class="server-action">{{showServer ? '收起' : '展开'}}</text>
-    </view>
-    <view wx:if="{{showServer}}" class="card server-card">
-      <view class="kv">
-        <text class="kv-key">环境 ID</text>
-        <text class="kv-val">{{cloudEnv}}</text>
+        <input class="input" placeholder="账号" placeholder-class="input-placeholder" value="{{account}}" data-field="account" bindinput="onInput" />
       </view>
       <view class="field">
-        <text class="field-label">云托管服务名称（X-WX-SERVICE）</text>
-        <input class="input" placeholder="thunderbolt-server" placeholder-class="input-placeholder" value="{{cloudServiceInput}}" data-field="cloudServiceInput" bindinput="onInput" />
+        <input class="input" password placeholder="密码" placeholder-class="input-placeholder" value="{{password}}" data-field="password" bindinput="onInput" />
       </view>
-      <button class="btn btn-ghost" hover-class="btn-hover" bindtap="saveCloudService">保存服务名称</button>
-      <text class="login-tip">当前走微信云托管内网链路（wx.cloud.callContainer），无需在小程序后台配置 request 合法域名；请确认云托管控制台已创建同名服务并部署成功，基础库最低版本需 2.23.0 以上。</text>
+      <button class="btn btn-dark" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="submitAccountLogin">登录</button>
+      <text class="login-tip">选手与租户管理员均可登录；租户管理员登录后可进入报名审核与检录工作台。</text>
+    </view>
+
+    <!-- 工作人员 -->
+    <view class="mode-body" wx:if="{{mode === 'code'}}">
+      <view class="field">
+        <input class="input" placeholder="输入 8 位工作人员登录码" placeholder-class="input-placeholder" value="{{staffCode}}" data-field="staffCode" bindinput="onInput" maxlength="8" />
+      </view>
+      <button class="btn btn-dark" hover-class="btn-hover" loading="{{loading}}" disabled="{{loading}}" bindtap="submitCodeLogin">进入执裁工作台</button>
+      <text class="login-tip">登录码由租户管理员在执裁发布页查看，请勿转发给无关人员。评分请使用平板横屏设备。</text>
+    </view>
+
+    <view class="error-box" wx:if="{{errorText}}">{{errorText}}</view>
+
+    <view class="server" wx:if="{{showCloudInfo}}">
+      <view class="server-toggle" bindtap="toggleServer">
+        <view class="server-dot"></view>
+        <text class="server-text">微信云托管：{{cloudEnv}} / {{cloudService}}</text>
+        <text class="server-action">{{showServer ? '收起' : '展开'}}</text>
+      </view>
+      <view wx:if="{{showServer}}" class="card server-card">
+        <view class="kv">
+          <text class="kv-key">环境 ID</text>
+          <text class="kv-val">{{cloudEnv}}</text>
+        </view>
+        <view class="field">
+          <text class="field-label">云托管服务名称（X-WX-SERVICE）</text>
+          <input class="input" placeholder="thunderbolt-server" placeholder-class="input-placeholder" value="{{cloudServiceInput}}" data-field="cloudServiceInput" bindinput="onInput" />
+        </view>
+        <button class="btn btn-ghost" hover-class="btn-hover" bindtap="saveCloudService">保存服务名称</button>
+        <text class="login-tip">当前走微信云托管内网链路（wx.cloud.callContainer），无需在小程序后台配置 request 合法域名；请确认云托管控制台已创建同名服务并部署成功，基础库最低版本需 2.23.0 以上。</text>
+      </view>
     </view>
   </view>
 </view>
