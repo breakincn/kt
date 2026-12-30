@@ -192,5 +192,14 @@ export const api = {
   },
   updateMatch(matchId: string, payload: CreateMatchPayload) {
     return request<void>(client.put(`/v1/matches/${encodeURIComponent(matchId)}`, payload))
+  },
+  /**
+   * 上传图片到云托管对象存储，返回可直接访问的链接。
+   * 不显式设置 Content-Type，让 axios/浏览器自动带 multipart boundary。
+   */
+  uploadImage(file: File) {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request<{ url: string; key: string }>(client.post('/v1/uploads/images', formData))
   }
 }

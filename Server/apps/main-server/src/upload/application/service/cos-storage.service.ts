@@ -1,0 +1,183 @@
+import { UploadStorageFailedException } from '../../../shared/exception/exceptions'
+import { Injectable, Logger } from '@nestjs/common'
+import { ConfigService } from '@thunderbolt-breaking/config'
+import Axios from 'axios'
+import COS from 'cos-nodejs-sdk-v5'
+import { randomUUID } from 'crypto'
+
+// 云托管「开放接口服务」：容器内免鉴权调用，用 http 即可
+const OPEN_API_BASE = 'http://api.weixin.qq.com'
+const OPEN_API_TIMEOUT = 5000
+// 临时密钥提前 60 秒视为过期，避免上传过程中失效
+const CREDENTIAL_SAFE_MARGIN_MS = 60 * 1000
+
+export type UploadImageProps = {
+  buffer: Buffer
+  mimeType: string
+  extension: string
+  folder: string
+}
+
+export type UploadedImage = {
+  key: string
+  url: string
+}
+
+type TempCredential = {
+  tmpSecretId: string
+  tmpSecretKey: string
+  token: string
+  startTime: number
+  expiredTime: number
+}
+
+/**
+ * 微信云托管对象存储（底层为腾讯云 COS）上传。
+ *
+ * 流程遵循官方文档「COS-SDK 服务端使用」：
+ * 1. 容器内 GET /_/cos/getauth 取临时密钥；
+ * 2. POST /_/cos/metaid/encode 取文件元数据，写入 x-cos-meta-fileid，否则小程序端无法访问；
+ * 3. cos.putObject 上传，返回 tcb.qcloud.la 形式的访问链接（权限由云托管控制台「存储权限」管控）。
+ */
+@Injectable()
+export class CosStorageService {
+  private readonly logger = new Logger(CosStorageService.name)
+  private cos: COS | null = null
+  private cachedCredential: TempCredential | null = null
+
+  constructor(private readonly configService: ConfigService) {}
+
+  public async uploadImage(props: UploadImageProps): Promise<UploadedImage> {
+    const key = this.buildKey(props.folder, props.extension)
+    try {
+      const metaId = await this.encodeMetaId(key)
+      await this.putObject({
+        key,
+        body: props.buffer,
+        mimeType: props.mimeType,
+        metaId
+      })
+      return { key, url: `${this.publicBaseUrl}/${key}` }
+    } catch (error) {
+      // 真实原因只进日志，接口只回业务错误码
+      this.logger.error(`对象存储上传失败 key=${key}`, error instanceof Error ? error.stack : String(error))
+      throw new UploadStorageFailedException()
+    }
+  }
+
+  private get bucket(): string {
+    return (this.configService.get('cos.bucket') as string) || ''
+  }
+
+  private get region(): string {
+    return (this.configService.get('cos.region') as string) || 'ap-shanghai'
+  }
+
+  private get publicBaseUrl(): string {
+    const configured = (this.configService.get('cos.publicBaseUrl') as string) || ''
+    if (configured) return configured.replace(/\/+$/, '')
+    return `https://${this.bucket}.tcb.qcloud.la`
+  }
+
+  private buildKey(folder: string, extension: string): string {
+    const now = new Date()
+    const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`
+    const safeFolder = folder.replace(/[^a-zA-Z0-9_-]/g, '') || 'misc'
+    return `web-admin/${safeFolder}/${yearMonth}/${randomUUID()}.${extension}`
+  }
+
+  private getCos(): COS {
+    if (this.cos) return this.cos
+    if (!this.bucket) throw new Error('未配置 cos.bucket，无法上传')
+    this.cos = new COS({
+      getAuthorization: (_options: COS.GetAuthorizationOptions, callback: (params: COS.GetAuthorizationCallbackParams) => void) => {
+        this.getTempCredential()
+          .then((credential) => {
+            const params: COS.Credentials = {
+              TmpSecretId: credential.tmpSecretId,
+              TmpSecretKey: credential.tmpSecretKey,
+              SecurityToken: credential.token,
+              StartTime: credential.startTime,
+              ExpiredTime: credential.expiredTime
+            }
+            callback(params)
+          })
+          .catch((error) => {
+            // SDK 的回调类型没有错误分支，出错时传空凭证让本次请求以鉴权失败结束，真实原因已记日志
+            this.logger.error('获取对象存储临时密钥失败', error instanceof Error ? error.stack : String(error))
+            callback({ TmpSecretId: '', TmpSecretKey: '', StartTime: 0, ExpiredTime: 0 })
+          })
+      }
+    })
+    return this.cos
+  }
+
+  private async getTempCredential(): Promise<TempCredential> {
+    const cached = this.cachedCredential
+    if (cached && cached.expiredTime * 1000 - CREDENTIAL_SAFE_MARGIN_MS > Date.now()) {
+      return cached
+    }
+
+    const { data } = await Axios.get(`${OPEN_API_BASE}/_/cos/getauth`, { timeout: OPEN_API_TIMEOUT })
+    // 文档返回大写字段，部分环境包一层 credentials，两种都兼容
+    const raw = (data?.credentials ?? data) as Record<string, any>
+    const tmpSecretId = raw.TmpSecretId ?? raw.tmpSecretId
+    const tmpSecretKey = raw.TmpSecretKey ?? raw.tmpSecretKey
+    const token = raw.Token ?? raw.SecurityToken ?? raw.sessionToken
+    const expiredTime = Number(raw.ExpiredTime ?? raw.expiredTime)
+    if (!tmpSecretId || !tmpSecretKey || !token || !expiredTime) {
+      throw new Error(`/_/cos/getauth 返回异常: ${JSON.stringify(data)}`)
+    }
+
+    const credential: TempCredential = {
+      tmpSecretId,
+      tmpSecretKey,
+      token,
+      startTime: Math.floor(Date.now() / 1000),
+      expiredTime
+    }
+    this.cachedCredential = credential
+    return credential
+  }
+
+  private async encodeMetaId(key: string): Promise<string> {
+    const { data } = await Axios.post(
+      `${OPEN_API_BASE}/_/cos/metaid/encode`,
+      {
+        // Web 后台是账号密码登录的租户管理员，没有 openid；官方文档说明管理端可传空字符串
+        openid: '',
+        bucket: this.bucket,
+        paths: [`/${key}`]
+      },
+      { timeout: OPEN_API_TIMEOUT, headers: { 'content-type': 'application/json' } }
+    )
+    const metaId = data?.respdata?.x_cos_meta_field_strs?.[0]
+    if (!metaId) {
+      throw new Error(`/_/cos/metaid/encode 返回异常: ${JSON.stringify(data)}`)
+    }
+    return metaId
+  }
+
+  private putObject(params: { key: string; body: Buffer; mimeType: string; metaId: string }): Promise<void> {
+    const cos = this.getCos()
+    return new Promise((resolve, reject) => {
+      cos.putObject(
+        {
+          Bucket: this.bucket,
+          Region: this.region,
+          Key: params.key,
+          StorageClass: 'STANDARD',
+          Body: params.body,
+          ContentLength: params.body.length,
+          ContentType: params.mimeType,
+          Headers: { 'x-cos-meta-fileid': params.metaId }
+        },
+        (error: unknown, data: { statusCode?: number } | undefined) => {
+          if (error) return reject(error)
+          if (data?.statusCode !== 200) return reject(new Error(`putObject statusCode=${data?.statusCode}`))
+          resolve()
+        }
+      )
+    })
+  }
+}

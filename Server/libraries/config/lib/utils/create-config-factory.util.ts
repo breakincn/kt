@@ -28,7 +28,10 @@ const ENV_OVERRIDES: EnvOverride[] = [
   { path: 'db.mysql.database', envNames: ['MYSQL_DATABASE'], type: 'string' },
   { path: 'jwt.secret', envNames: ['JWT_SECRET'], type: 'string' },
   { path: 'wechat.appid', envNames: ['WECHAT_APPID'], type: 'string' },
-  { path: 'wechat.secret', envNames: ['WECHAT_APPSECRET'], type: 'string' }
+  { path: 'wechat.secret', envNames: ['WECHAT_APPSECRET'], type: 'string' },
+  { path: 'cos.bucket', envNames: ['COS_BUCKET'], type: 'string' },
+  { path: 'cos.region', envNames: ['COS_REGION'], type: 'string' },
+  { path: 'cos.publicBaseUrl', envNames: ['COS_PUBLIC_BASE_URL'], type: 'string' }
 ]
 
 function readEnv(names: string[]): string | undefined {

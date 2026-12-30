@@ -141,3 +141,43 @@ export class TemplateNoFoundException extends BusinessException {
     })
   }
 }
+
+export class UploadFileMissingException extends BusinessException {
+  constructor() {
+    super({
+      code: BusinessErrorcode.UPLOAD_FILE_MISSING,
+      messageKey: 'error.UPLOAD_FILE_MISSING',
+      statusCode: HttpStatus.BAD_REQUEST
+    })
+  }
+}
+
+export class UploadFileTypeUnsupportedException extends BusinessException {
+  constructor() {
+    super({
+      code: BusinessErrorcode.UPLOAD_FILE_TYPE_UNSUPPORTED,
+      messageKey: 'error.UPLOAD_FILE_TYPE_UNSUPPORTED',
+      statusCode: HttpStatus.BAD_REQUEST
+    })
+  }
+}
+
+export class UploadFileTooLargeException extends BusinessException {
+  constructor() {
+    super({
+      code: BusinessErrorcode.UPLOAD_FILE_TOO_LARGE,
+      messageKey: 'error.UPLOAD_FILE_TOO_LARGE',
+      statusCode: HttpStatus.PAYLOAD_TOO_LARGE
+    })
+  }
+}
+
+export class UploadStorageFailedException extends BusinessException {
+  constructor() {
+    super({
+      code: BusinessErrorcode.UPLOAD_STORAGE_FAILED,
+      messageKey: 'error.UPLOAD_STORAGE_FAILED',
+      statusCode: HttpStatus.INTERNAL_SERVER_ERROR
+    })
+  }
+}

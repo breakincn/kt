@@ -71,5 +71,14 @@ export const BusinessErrorcode = {
   // template不存在
   TEMPLATE_NOT_FOUND: '000_001_006_017',
   // specification已存在
-  ACTIVITY_ALREADY_EXISTS: '000_001_006_018'
+  ACTIVITY_ALREADY_EXISTS: '000_001_006_018',
+
+  // 上传文件缺失
+  UPLOAD_FILE_MISSING: '000_001_007_001',
+  // 上传文件类型不支持
+  UPLOAD_FILE_TYPE_UNSUPPORTED: '000_001_007_002',
+  // 上传文件超过大小限制
+  UPLOAD_FILE_TOO_LARGE: '000_001_007_003',
+  // 对象存储上传失败
+  UPLOAD_STORAGE_FAILED: '000_001_007_004'
 }

@@ -38,3 +38,9 @@ secret = "change-me-in-env"
 [wechat]
 appid = ""
 secret = ""
+
+# 微信云托管对象存储（控制台 → 对象存储 → 存储配置）
+[cos]
+bucket = "7072-prod-d2gwgztbm4482bb16-1581236465"
+region = "ap-shanghai"
+publicBaseUrl = "https://7072-prod-d2gwgztbm4482bb16-1581236465.tcb.qcloud.la"

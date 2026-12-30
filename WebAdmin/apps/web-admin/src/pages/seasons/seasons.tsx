@@ -4,6 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../apis/client'
 import type { CreateSeasonPayload, Season } from '../../apis/client'
+import { ImageUrlField } from '../../components/image-url-field'
 import { formatDateTime } from '../../utils/format'
 
 const PAGE_SIZE = 20
@@ -217,12 +218,18 @@ export const SeasonsPage = () => {
           >
             <Input placeholder='如 2026 开跳街舞赛季' allowClear />
           </Form.Item>
-          <Form.Item label='Logo 图片链接' name='logo' extra='选填，填写图片 URL；留空表示不设置'>
-            <Input placeholder='https://example.com/logo.png' allowClear />
-          </Form.Item>
-          <Form.Item label='宣传图链接' name='visual' extra='选填，填写图片 URL；留空表示不设置'>
-            <Input placeholder='https://example.com/visual.jpg' allowClear />
-          </Form.Item>
+          <ImageUrlField
+            name='logo'
+            label='Logo'
+            placeholder='https://example.com/logo.png'
+            extra='选填，可直接上传 png/jpg/webp（不超过 5MB），也可以填写已有图片链接'
+          />
+          <ImageUrlField
+            name='visual'
+            label='宣传图'
+            placeholder='https://example.com/visual.jpg'
+            extra='选填，可直接上传 png/jpg/webp（不超过 5MB），也可以填写已有图片链接'
+          />
         </Form>
       </Modal>
     </>

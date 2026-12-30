@@ -8,6 +8,7 @@ import { QueryModule } from './query/query.module'
 import { LoggerMiddleware } from './shared/middlewares/http-log.middleware'
 import { isRedisEnabled } from './shared/config/redis-enabled.util'
 import { SocketModule } from './socket/socket.module'
+import { UploadModule } from './upload/upload.module'
 import { UserModule } from './user/user.module'
 import { ExpressAdapter } from '@bull-board/express'
 import { BullBoardModule } from '@bull-board/nestjs'
@@ -34,7 +35,7 @@ import { join, resolve } from 'path'
 
 const redisEnabled = isRedisEnabled()
 
-const businessModules: any[] = [QueryModule, UserModule, ManageModule, EnrollModule, BattleModule, OfficiatingModule]
+const businessModules: any[] = [QueryModule, UserModule, ManageModule, EnrollModule, BattleModule, OfficiatingModule, UploadModule]
 // 运动员 Excel 导入依赖 BullMQ（Redis），内存模式下不挂载
 if (redisEnabled) businessModules.push(DataModule)
 

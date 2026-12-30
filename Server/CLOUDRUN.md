@@ -53,6 +53,9 @@
 | `BULL_BOARD_USERNAME` / `BULL_BOARD_PASSWORD` | 否 | Bull Board 队列管理页 Basic Auth 账号密码；不配置则 `/api/queues` 拒绝访问 |
 | `PORT` | 否 | 一般不用设，服务端口填 3000 即可 |
 | `SOCKET_PORT` | 否 | 内部 TCP 微服务端口，默认 3001，不用设 |
+| `COS_BUCKET` | 否 | 对象存储桶名，默认取 `production.config.toml` 的 `cos.bucket`（当前环境已填好） |
+| `COS_REGION` | 否 | 对象存储地域，默认 `ap-shanghai` |
+| `COS_PUBLIC_BASE_URL` | 否 | 上传后返回的链接前缀，默认 `https://<bucket>.tcb.qcloud.la` |
 
 > 说明：`NODE_ENV=production` 已在镜像里设定，服务加载 `production.config.toml` 的默认值；上表环境变量会覆盖对应配置项。
 
@@ -87,6 +90,9 @@ docker run --rm -p 3000:3000 --env-file .env.production thunderbolt-server
 4. 测试链路：微信登录 → 赛季/赛事加载 → 提交报名 → 租户管理员账号在「检录工作台」审核/检录。
 5. 执裁链路：租户管理员在「我的 → 执裁发布」选择赛事/赛项/阶段/场次完成预检并发布 → 裁判用管理员页显示的登录码在登录页「工作人员」页签登录 → 横屏评分提交 → 首页「待评分/已提交/已结束」查看进度 → 裁判长在「裁判长复核」确认并锁定结果/排名 → 锁定后可发起更正案并由另一名裁判长或主评审复核 → 管理员在「晋级编排」保存并应用显式槽位映射。
    - 发布前置：场次必须已落库且选手已确定、恰好一个计分轮、有有效裁判账号及独立裁判长/主评审；小程序新增 `packages/admin` 管理页（创建赛季/赛事、项目、报名活动、阶段、赛程编排与生成场次、裁判/官员），场次由 `POST /api/v1/matches/:matchId/schedules/units/:unitId/generate` 生成；规则版本仍通过 `POST /api/v1/officiating/admin/rules` 配置（默认规则自动生效）。
+6. 图片上传（Web 管理后台「上传图片」按钮）：`POST /api/v1/uploads/images`，仅租户管理员，仅 png/jpg/webp 且 ≤ 5MB。服务端在容器内调 `/_/cos/getauth` 取临时密钥、`/_/cos/metaid/encode` 取文件元数据，再用 COS SDK 上传，返回 `https://<bucket>.tcb.qcloud.la/web-admin/<tenantId>/<yyyyMM>/<uuid>.<ext>`。
+   - 前置条件：云托管控制台已开通「对象存储」；「云调用」里开放接口服务已授权 `/_/cos/getauth` 与 `/_/cos/metaid/encode`；「对象存储 → 存储权限」需允许文件被公开读取，否则返回的链接打不开。
+   - 排错：失败时接口返回业务码 `000_001_007_004`（`UPLOAD_STORAGE_FAILED`），真实原因见服务日志「对象存储上传失败」。
 
 ## 四、本次改动清单（相对 thunderbolt-server-511 原代码）
 
