@@ -1,6 +1,5 @@
 const api = require('../../utils/api')
 const format = require('../../utils/format')
-const session = require('../../utils/session')
 
 function normalizeMatch(match) {
   return {
@@ -23,17 +22,11 @@ Page({
     lastPage: 1,
     loading: true,
     loadingMore: false,
-    errorText: '',
-    isTenantAdmin: false
+    errorText: ''
   },
 
   onLoad() {
     this.load(1)
-  },
-
-  onShow() {
-    const s = session.getSession()
-    this.setData({ isTenantAdmin: !!s && session.isTenantAdmin(s.role) })
   },
 
   onPullDownRefresh() {
@@ -109,9 +102,5 @@ Page({
 
   onTapMatch(event) {
     wx.navigateTo({ url: '/pages/match-detail/match-detail?id=' + event.currentTarget.dataset.id })
-  },
-
-  onCreateMatch() {
-    wx.navigateTo({ url: '/packages/admin/pages/match-create/match-create' })
   }
 })

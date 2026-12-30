@@ -134,10 +134,6 @@ function createSeason(payload) {
   return http.post('/v1/seasons', payload)
 }
 
-function createMatch(payload) {
-  return http.post('/v1/matches', payload)
-}
-
 function createEvent(matchId, payload) {
   return http.post('/v1/matches/' + matchId + '/events', payload)
 }
@@ -222,7 +218,6 @@ module.exports = {
   getOwnedTeams,
   getJoinedTeams,
   createSeason,
-  createMatch,
   createEvent,
   getEventFormat,
   saveEventFormat,

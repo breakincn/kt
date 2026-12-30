@@ -575,28 +575,6 @@ function validateEventForm(form) {
   return ''
 }
 
-function buildMatchPayload(form) {
-  return {
-    name: String(form.name || '').trim(),
-    visual: String(form.visual || '').trim() || null,
-    competitionStartFrom: toIsoDateTime(form.startDate, form.startTime),
-    competitionEndAt: toIsoDateTime(form.endDate, form.endTime),
-    location: String(form.address || '').trim() ? { coordinate: null, address: String(form.address).trim() } : null,
-    seasonId: form.seasonId || null
-  }
-}
-
-function validateMatchForm(form) {
-  if (!String(form.name || '').trim()) return '赛事名称不能为空'
-  if (!toIsoDateTime(form.startDate, form.startTime) || !toIsoDateTime(form.endDate, form.endTime)) {
-    return '比赛起止时间不完整'
-  }
-  if (!isStartBeforeEnd(form.startDate, form.startTime, form.endDate, form.endTime)) {
-    return '比赛结束时间不能早于开始时间'
-  }
-  return ''
-}
-
 function buildSeasonPayload(form) {
   return {
     name: String(form.name || '').trim(),
@@ -755,8 +733,6 @@ module.exports = {
   buildOfficialPayload,
   buildEventPayload,
   validateEventForm,
-  buildMatchPayload,
-  validateMatchForm,
   buildSeasonPayload,
   defaultActivityForm,
   activityFormFromServer,

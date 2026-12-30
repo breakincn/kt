@@ -17,10 +17,6 @@
     <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearKeyword">清空</text>
   </view>
 
-  <view class="card" wx:if="{{isTenantAdmin}}">
-    <button class="btn btn-ghost" bindtap="onCreateMatch">新建赛事</button>
-  </view>
-
   <view wx:if="{{loading}}" class="loading-box">正在加载赛事…</view>
 
   <view wx:elif="{{errorText}}" class="state">

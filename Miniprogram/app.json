@@ -62,7 +62,6 @@
       "root": "packages/admin",
       "pages": [
         "pages/season-create/season-create",
-        "pages/match-create/match-create",
         "pages/event-manage/event-manage",
         "pages/phase-manage/phase-manage",
         "pages/activity-manage/activity-manage",

@@ -198,7 +198,7 @@ test('summarizeGenerate reports phase battle counts', () => {
   assert.equal(admin.summarizeGenerate(null).total, 0)
 })
 
-test('official, event, match and season payloads normalize input', () => {
+test('official, event and season payloads normalize input', () => {
   const official = admin.buildOfficialPayload({ name: ' 张三 ', title: '', country: ' CHN ', functionType: 'judge' })
   assert.deepEqual(official, { name: '张三', title: null, country: 'CHN', functionType: 'judge', avatar: null })
 
@@ -210,26 +210,6 @@ test('official, event, match and season payloads normalize input', () => {
     bibNoSpec: { prefix: null, suffix: 'A', startNo: 1, endNo: 100 }
   })
   assert.equal(admin.validateEventForm({ name: 'x', startNo: '10', endNo: '1' }), '号段起始不能大于结束')
-
-  const match = admin.buildMatchPayload({
-    name: '分站赛',
-    visual: '',
-    startDate: '2026-12-29',
-    startTime: '09:00',
-    endDate: '2026-12-30',
-    endTime: '18:00',
-    address: ' 体育馆 ',
-    seasonId: ''
-  })
-  assert.deepEqual(match, {
-    name: '分站赛',
-    visual: null,
-    competitionStartFrom: '2026-12-29T09:00:00',
-    competitionEndAt: '2026-12-30T18:00:00',
-    location: { coordinate: null, address: '体育馆' },
-    seasonId: null
-  })
-  assert.equal(admin.validateMatchForm({ name: 'x', startDate: '2026-12-29', startTime: '10:00', endDate: '2026-12-29', endTime: '09:00' }), '比赛结束时间不能早于开始时间')
 
   assert.deepEqual(admin.buildSeasonPayload({ name: ' 2026 赛季 ', logo: '', visual: 'https://x/y.png' }), {
     name: '2026 赛季',
