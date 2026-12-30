@@ -1,5 +1,5 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Card, Form, Image, Input, Modal, Space, Table, Typography, message } from 'antd'
+import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Button, Card, Form, Image, Input, Modal, Space, Table, Tooltip, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../apis/client'
@@ -18,6 +18,14 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback
 }
 
+function seasonLogo(record: Season): string | null {
+  return record.logo || record.logoPath || null
+}
+
+function seasonVisual(record: Season): string | null {
+  return record.visual || record.visualPath || null
+}
+
 export const SeasonsPage = () => {
   const [messageApi, contextHolder] = message.useMessage()
   const [form] = Form.useForm<SeasonFormValues>()
@@ -27,6 +35,8 @@ export const SeasonsPage = () => {
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  // null 表示新建，有值表示编辑该赛季
+  const [editing, setEditing] = useState<Season | null>(null)
 
   const load = useCallback(
     async (currentPage: number) => {
@@ -49,7 +59,23 @@ export const SeasonsPage = () => {
     load(1)
   }, [load])
 
-  const onCreate = async () => {
+  const openCreate = () => {
+    setEditing(null)
+    form.resetFields()
+    setOpen(true)
+  }
+
+  const openEdit = (record: Season) => {
+    setEditing(record)
+    form.setFieldsValue({
+      name: record.name || '',
+      logo: seasonLogo(record) || '',
+      visual: seasonVisual(record) || ''
+    })
+    setOpen(true)
+  }
+
+  const onSave = async () => {
     let values: SeasonFormValues
     try {
       values = await form.validateFields()
@@ -64,13 +90,19 @@ export const SeasonsPage = () => {
         logo: values.logo?.trim() || null,
         visual: values.visual?.trim() || null
       }
-      await api.createSeason(payload)
-      messageApi.success('赛季已创建')
+      if (editing) {
+        await api.updateSeason(editing.id, payload)
+        messageApi.success('赛季已更新')
+      } else {
+        await api.createSeason(payload)
+        messageApi.success('赛季已创建')
+      }
       setOpen(false)
       form.resetFields()
-      load(1)
+      // 编辑留在当前页，新建回到第一页
+      load(editing ? page : 1)
     } catch (err) {
-      messageApi.error(errorText(err, '创建赛季失败'))
+      messageApi.error(errorText(err, editing ? '更新赛季失败' : '创建赛季失败'))
     } finally {
       setSaving(false)
     }
@@ -88,7 +120,7 @@ export const SeasonsPage = () => {
       key: 'logo',
       width: 96,
       render: (_, record) => {
-        const value = record.logo || record.logoPath
+        const value = seasonLogo(record)
         return value ? (
           <Image src={value} width={48} height={48} style={{ objectFit: 'cover', borderRadius: 8 }} />
         ) : (
@@ -101,7 +133,7 @@ export const SeasonsPage = () => {
       key: 'visual',
       width: 96,
       render: (_, record) => {
-        const value = record.visual || record.visualPath
+        const value = seasonVisual(record)
         return value ? (
           <Image src={value} width={48} height={48} style={{ objectFit: 'cover', borderRadius: 8 }} />
         ) : (
@@ -115,6 +147,19 @@ export const SeasonsPage = () => {
       key: 'createdAt',
       width: 180,
       render: (value?: string | null) => formatDateTime(value) || '—'
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 100,
+      fixed: 'right',
+      render: (_, record) => (
+        <Tooltip title='修改名称、Logo 与宣传图'>
+          <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+            编辑
+          </Button>
+        </Tooltip>
+      )
     }
   ]
 
@@ -128,7 +173,7 @@ export const SeasonsPage = () => {
             <Button icon={<ReloadOutlined />} onClick={() => load(page)} loading={loading}>
               刷新
             </Button>
-            <Button type='primary' icon={<PlusOutlined />} onClick={() => setOpen(true)}>
+            <Button type='primary' icon={<PlusOutlined />} onClick={openCreate}>
               新建赛季
             </Button>
           </Space>
@@ -139,6 +184,7 @@ export const SeasonsPage = () => {
           columns={columns}
           dataSource={items}
           loading={loading}
+          scroll={{ x: 'max-content' }}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,
@@ -151,11 +197,11 @@ export const SeasonsPage = () => {
       </Card>
 
       <Modal
-        title='新建赛季'
+        title={editing ? '编辑赛季' : '新建赛季'}
         open={open}
         onCancel={() => setOpen(false)}
-        onOk={onCreate}
-        okText='创建赛季'
+        onOk={onSave}
+        okText={editing ? '保存修改' : '创建赛季'}
         cancelText='取消'
         confirmLoading={saving}
         destroyOnClose
@@ -171,10 +217,10 @@ export const SeasonsPage = () => {
           >
             <Input placeholder='如 2026 开跳街舞赛季' allowClear />
           </Form.Item>
-          <Form.Item label='Logo 图片链接' name='logo' extra='选填，填写图片 URL'>
+          <Form.Item label='Logo 图片链接' name='logo' extra='选填，填写图片 URL；留空表示不设置'>
             <Input placeholder='https://example.com/logo.png' allowClear />
           </Form.Item>
-          <Form.Item label='宣传图链接' name='visual' extra='选填，填写图片 URL'>
+          <Form.Item label='宣传图链接' name='visual' extra='选填，填写图片 URL；留空表示不设置'>
             <Input placeholder='https://example.com/visual.jpg' allowClear />
           </Form.Item>
         </Form>

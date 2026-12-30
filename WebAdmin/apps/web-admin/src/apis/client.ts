@@ -59,12 +59,15 @@ export type CreateSeasonPayload = {
   visual: string | null
 }
 
+export type MatchCoordinate = { latitude: number; longitude: number }
+
 export type CreateMatchPayload = {
   name: string
   visual: string | null
   competitionStartFrom: string
   competitionEndAt: string
-  location: { coordinate: null; address: string } | null
+  // 编辑时必须把原有经纬度带回去，否则会被清空
+  location: { coordinate: MatchCoordinate | null; address: string } | null
   seasonId: string | null
 }
 
@@ -183,5 +186,11 @@ export const api = {
   },
   createMatch(payload: CreateMatchPayload) {
     return request<void>(client.post('/v1/matches', payload))
+  },
+  updateSeason(seasonId: string, payload: CreateSeasonPayload) {
+    return request<void>(client.put(`/v1/seasons/${encodeURIComponent(seasonId)}`, payload))
+  },
+  updateMatch(matchId: string, payload: CreateMatchPayload) {
+    return request<void>(client.put(`/v1/matches/${encodeURIComponent(matchId)}`, payload))
   }
 }

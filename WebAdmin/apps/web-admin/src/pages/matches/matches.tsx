@@ -1,5 +1,5 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Card, DatePicker, Form, Image, Input, Modal, Select, Space, Table, Tag, Typography, message } from 'antd'
+import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, DatePicker, Form, Image, Input, Modal, Select, Space, Table, Tag, Tooltip, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
@@ -29,6 +29,16 @@ const STATUS_COLORS: Record<string, string> = {
   finished: 'success'
 }
 
+// 服务端 Match 实体的 seasonId / competitionDate setter 要求赛事处于「未开始」，
+// 否则整个 PUT 会抛错，因此只有 new 状态允许编辑
+function isEditable(record: Match): boolean {
+  return !record.status || record.status === 'new'
+}
+
+function matchVisual(record: Match): string | null {
+  return record.visual || record.visualPath || null
+}
+
 export const MatchesPage = () => {
   const [messageApi, contextHolder] = message.useMessage()
   const [form] = Form.useForm<MatchFormValues>()
@@ -41,6 +51,8 @@ export const MatchesPage = () => {
   const [saving, setSaving] = useState(false)
   const [seasons, setSeasons] = useState<Season[]>([])
   const [seasonsLoading, setSeasonsLoading] = useState(false)
+  // null 表示新建，有值表示编辑该赛事
+  const [editing, setEditing] = useState<Match | null>(null)
 
   const load = useCallback(
     async (currentPage: number, name: string) => {
@@ -81,6 +93,8 @@ export const MatchesPage = () => {
   }, [])
 
   const openCreate = () => {
+    setEditing(null)
+    form.resetFields()
     form.setFieldsValue({
       competitionStartFrom: dayjs().hour(9).minute(0).second(0),
       competitionEndAt: dayjs().hour(18).minute(0).second(0)
@@ -89,7 +103,22 @@ export const MatchesPage = () => {
     setOpen(true)
   }
 
-  const onCreate = async () => {
+  const openEdit = (record: Match) => {
+    setEditing(record)
+    form.resetFields()
+    form.setFieldsValue({
+      name: record.name || '',
+      visual: matchVisual(record) || '',
+      competitionStartFrom: record.competitionStartFrom ? dayjs(record.competitionStartFrom) : undefined,
+      competitionEndAt: record.competitionEndAt ? dayjs(record.competitionEndAt) : undefined,
+      address: record.location?.address || '',
+      seasonId: record.season?.id || undefined
+    })
+    loadSeasons()
+    setOpen(true)
+  }
+
+  const onSave = async () => {
     let values: MatchFormValues
     try {
       values = await form.validateFields()
@@ -105,16 +134,28 @@ export const MatchesPage = () => {
         visual: values.visual?.trim() || null,
         competitionStartFrom: values.competitionStartFrom.format('YYYY-MM-DDTHH:mm:ss'),
         competitionEndAt: values.competitionEndAt.format('YYYY-MM-DDTHH:mm:ss'),
-        location: values.address?.trim() ? { coordinate: null, address: values.address.trim() } : null,
+        location: values.address?.trim()
+          ? {
+              // 编辑时保留原有经纬度，表单只改地址，否则会被清空
+              coordinate: editing?.location?.coordinate || null,
+              address: values.address.trim()
+            }
+          : null,
         seasonId: values.seasonId || null
       }
-      await api.createMatch(payload)
-      messageApi.success('赛事已创建')
+      if (editing) {
+        await api.updateMatch(editing.id, payload)
+        messageApi.success('赛事已更新')
+      } else {
+        await api.createMatch(payload)
+        messageApi.success('赛事已创建')
+      }
       setOpen(false)
       form.resetFields()
-      load(1, keyword)
+      // 编辑留在当前页，新建回到第一页
+      load(editing ? page : 1, keyword)
     } catch (err) {
-      messageApi.error(errorText(err, '创建赛事失败'))
+      messageApi.error(errorText(err, editing ? '更新赛事失败' : '创建赛事失败'))
     } finally {
       setSaving(false)
     }
@@ -132,7 +173,7 @@ export const MatchesPage = () => {
       key: 'visual',
       width: 96,
       render: (_, record) => {
-        const value = record.visual || record.visualPath
+        const value = matchVisual(record)
         return value ? (
           <Image src={value} width={48} height={48} style={{ objectFit: 'cover', borderRadius: 8 }} />
         ) : (
@@ -171,6 +212,24 @@ export const MatchesPage = () => {
       title: '比赛地址',
       key: 'address',
       render: (_, record) => record.location?.address || '—'
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 100,
+      fixed: 'right',
+      render: (_, record) =>
+        isEditable(record) ? (
+          <Tooltip title='修改名称、时间、地址、所属赛季与宣传图'>
+            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+              编辑
+            </Button>
+          </Tooltip>
+        ) : (
+          <Tooltip title='赛事已开始或已结束，服务端不允许再修改时间与所属赛季'>
+            <Typography.Text type='secondary'>不可编辑</Typography.Text>
+          </Tooltip>
+        )
     }
   ]
 
@@ -203,6 +262,7 @@ export const MatchesPage = () => {
           columns={columns}
           dataSource={items}
           loading={loading}
+          scroll={{ x: 'max-content' }}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,
@@ -215,16 +275,24 @@ export const MatchesPage = () => {
       </Card>
 
       <Modal
-        title='新建赛事'
+        title={editing ? '编辑赛事' : '新建赛事'}
         open={open}
         onCancel={() => setOpen(false)}
-        onOk={onCreate}
-        okText='创建赛事'
+        onOk={onSave}
+        okText={editing ? '保存修改' : '创建赛事'}
         cancelText='取消'
         confirmLoading={saving}
         destroyOnClose
         width={560}
       >
+        {editing ? (
+          <Alert
+            type='info'
+            showIcon
+            style={{ marginBottom: 16 }}
+            message='保存后会覆盖该赛事的名称、时间、地址、所属赛季与宣传图'
+          />
+        ) : null}
         <Form form={form} layout='vertical' preserve={false}>
           <Form.Item
             label='赛事名称'
@@ -236,7 +304,7 @@ export const MatchesPage = () => {
           >
             <Input placeholder='如 2026 开跳街舞分站赛' allowClear />
           </Form.Item>
-          <Form.Item label='宣传图链接' name='visual' extra='选填，填写图片 URL'>
+          <Form.Item label='宣传图链接' name='visual' extra='选填，填写图片 URL；留空表示不设置'>
             <Input placeholder='https://example.com/visual.jpg' allowClear />
           </Form.Item>
           <Form.Item
