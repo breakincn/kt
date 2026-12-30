@@ -6,7 +6,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import bgLayer1 from '../../assets/background-layer-1.png'
 import bgLayer2 from '../../assets/background-layer-2.png'
 import bgLayer3 from '../../assets/background-layer-3.png'
-import circleLogo from '../../assets/circle-logo.png'
+import ktjwLogo from '../../assets/ktjw-logo.png'
 import defaultAvatar from '../../assets/default-avatar.jpeg'
 import { UserContext } from '../../hooks/user-provider/user-provider'
 import { ROLE_LABELS } from '../../utils/format'
@@ -44,7 +44,7 @@ export const Root = () => {
           {...settings}
           siderWidth={260}
           siderMenuType='group'
-          logo={circleLogo}
+          logo={ktjwLogo}
           style={{ height: '100vh', minHeight: '800px' }}
           avatarProps={{
             src: defaultAvatar,

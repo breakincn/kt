@@ -2,7 +2,7 @@ import { LockOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Form, Input, Space, Typography, message } from 'antd'
 import { useContext, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import circleLogo from '../../assets/circle-logo.png'
+import ktjwLogo from '../../assets/ktjw-logo.png'
 import { getApiHost, getDefaultApiHost, setApiHost } from '../../apis/api-host'
 import { api } from '../../apis/client'
 import { UserContext } from '../../hooks/user-provider/user-provider'
@@ -71,7 +71,7 @@ export const Login = () => {
       {contextHolder}
       <Card style={{ width: 420, maxWidth: '100%' }}>
         <div className='flex flex-col items-center mb-6'>
-          <img src={circleLogo} alt='logo' style={{ width: 56, height: 56, borderRadius: 16 }} />
+          <img src={ktjwLogo} alt='logo' style={{ width: 56, height: 56, borderRadius: 16 }} />
           <Typography.Title level={4} style={{ marginTop: 16, marginBottom: 4 }}>
             开跳街舞赛事系统
           </Typography.Title>
