@@ -1,0 +1,19 @@
+{
+  "name": "@thunderbolt-breaking/drizzle-mysql",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --build ./tsconfig.json",
+    "clear": "rimraf dist && rimraf ./tsconfig.lib.tsbuildinfo"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@nestjs-cls/transactional": "^2.2.2",
+    "@nestjs/common": "^10.3.7",
+    "drizzle-orm": "^0.30.8",
+    "mysql2": "^3.9.4"
+  }
+}

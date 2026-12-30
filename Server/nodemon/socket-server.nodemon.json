@@ -1,0 +1,9 @@
+{
+  "ignore": ["node_modules", ".vscode", "*.spec.ts", "*.e2e-spec.ts"],
+  "verbose": true,
+  "execMap": {
+    "ts": "node -r ts-node/register"
+  },
+  "watch": ["apps/socket-server/src/", "**/package.json", "libraries/**/src/"],
+  "ext": "ts json toml"
+}

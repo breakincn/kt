@@ -1,0 +1,20 @@
+.git
+node_modules
+**/node_modules
+**/dist
+**/build
+**/*.tsbuildinfo
+.idea
+.vscode
+.DS_Store
+*.log
+coverage
+uploads
+docs
+apps/main-server/test
+apps/socket-server/*
+!apps/socket-server/package.json
+
+# 不要把本地 / 测试配置（含数据库密码）打进云托管镜像
+apps/main-server/assets/configs/development.config.toml
+apps/main-server/assets/configs/test.config.toml

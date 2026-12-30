@@ -1,0 +1,17 @@
+{
+  "name": "@thunderbolt-breaking/config",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --build ./tsconfig.json",
+    "clear": "rimraf dist && rimraf ./tsconfig.lib.tsbuildinfo"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@ltd/j-toml": "^1.38.0",
+    "@nestjs/config": "^3.2.2"
+  }
+}

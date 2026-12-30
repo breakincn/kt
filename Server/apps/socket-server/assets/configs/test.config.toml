@@ -1,0 +1,30 @@
+[server]
+host = "0.0.0.0"
+port = 3000
+
+[jwt]
+secret = "secret"
+
+[log]
+# verbose, debug, log, warn, error
+level = "verbose"
+
+[swagger]
+expose = true
+
+[cache]
+[cache.redis]
+host = "127.0.0.1"
+port = 6379
+keyPrefix = "judgement-serve"
+db = 0
+# If you want to use password, uncomment the line below
+# password =
+
+[db]
+[db.postgresql]
+host = "127.0.0.1"
+port = 5432
+user = "postgres"
+password = "111111"
+database = "thunderbolt_breaking_dev"

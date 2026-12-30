@@ -1,0 +1,20 @@
+{
+  "material-icon-theme.activeIconPack": "nest",
+  "material-icon-theme.folders.associations": {
+    "application": "layout",
+    "presentation": "layout",
+    "infrastructure": "layout",
+    "domain": "layout",
+    "auth": "components",
+    "users": "components"
+  },
+  "files.exclude": {
+    "**/.ruby-lsp": true,
+    ".dart_tool": true,
+    ".idea": true,
+    ".vscode": true,
+    "**/*.iml": true,
+    "**/tmp": true,
+    "**/bower_components": true
+  }
+}

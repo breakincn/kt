@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.json",
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts", "index.ts"],
+  "compilerOptions": {
+    "rootDir": "./lib",
+    "outDir": "./dist",
+    "baseUrl": ".",
+
+    "composite": true,
+    "incremental": true,
+
+    "tsBuildInfoFile": "build/tsconfig.tsbuildinfo"
+  }
+}

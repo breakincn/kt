@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "src",
+  "compilerOptions": {
+    "manualRestart": true,
+    "deleteOutDir": false,
+    "typeCheck": true,
+    "tsConfigPath": "tsconfig.json"
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `officiating_publications` ADD `judgeOfficialIds` json NOT NULL;

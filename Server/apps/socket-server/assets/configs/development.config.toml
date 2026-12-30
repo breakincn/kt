@@ -1,0 +1,39 @@
+[server]
+host = "0.0.0.0"
+port = 3002
+
+[remoteServer]
+host = "0.0.0.0"
+port = 3001
+
+[jwt]
+secret = "secret"
+
+[log]
+# verbose, debug, log, warn, error
+level = "debug"
+
+[cache]
+[cache.redis]
+host = "127.0.0.1"
+port = 6379
+db = 0
+# If you want to use password, uncomment the line below
+# keyPrefix = "thunderbolt_breaking"
+# username = 
+# password =
+
+[db]
+type = "mysql"
+[db.postgresql]
+host = "127.0.0.1"
+port = 5432
+user = "postgres"
+password = "111111"
+database = "thunderbolt_breaking_dev"
+[db.mysql]
+host = "127.0.0.1"
+port = 3306
+user = "root"
+password = "1qaz!QAZ"
+database = "thunderbolt_breaking_dev"

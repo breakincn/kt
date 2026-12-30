@@ -1,0 +1,6 @@
+{
+  "extends": ["../../.eslintrc"],
+  "root": true,
+  "env": { "node": true },
+  "ignorePatterns": [".eslintrc"]
+}

@@ -1,0 +1,65 @@
+import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
+import { MatchScheduleService } from '../../application/service/schedule.service'
+import { CreateScheduleBodyDTO } from '../dto/create-schedule.body.dto'
+import { Body, Controller, Get, Param, Post, Request } from '@nestjs/common'
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { Request as ExpressRequest } from 'express'
+
+@Controller({ version: '1' })
+export class ScheduleController {
+  constructor(private readonly scheduleService: MatchScheduleService) {}
+
+  @ApiTags('tenant-admin')
+  @ApiOperation({ summary: '创建/修改赛程' })
+  @ApiResponse({ status: 200 })
+  @ApiBearerAuth()
+  @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @Post('/matches/:matchId/schedules')
+  public async createSchedule(
+    @Param('matchId') matchId: string,
+    @Body() body: CreateScheduleBodyDTO,
+    @Request() req: ExpressRequest
+  ) {
+    const tenantId = req.session.tenantId!
+    const plans = body.plans
+    await this.scheduleService.createOrModifySchedule(tenantId, matchId, plans)
+  }
+
+  @ApiTags('tenant-admin')
+  @ApiOperation({ summary: '获取所有可编排的section' })
+  @ApiResponse({ status: 200 })
+  @ApiBearerAuth()
+  @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @Get('/matches/:matchId/available-sections')
+  public async getAvailableSections(@Param('matchId') matchId: string, @Request() req: ExpressRequest) {
+    const tenantId = req.session.tenantId!
+    return this.scheduleService.getAvailableSections(tenantId, matchId)
+  }
+
+  @ApiTags('tenant-admin')
+  @ApiOperation({ summary: '获取赛程' })
+  @ApiResponse({ status: 200 })
+  @ApiBearerAuth()
+  @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @Get('/matches/:matchId/schedules')
+  public async getSchedule(@Param('matchId') matchId: string, @Request() req: ExpressRequest) {
+    const tenantId = req.session.tenantId!
+    return this.scheduleService.getSchedule(tenantId, matchId)
+  }
+
+  @ApiTags('tenant-admin')
+  @ApiOperation({ summary: '按单元生成场次' })
+  @ApiResponse({ status: 200 })
+  @ApiBearerAuth()
+  @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @Post('/matches/:matchId/schedules/units/:unitId/generate')
+  public async generateUnitBattles(
+    @Param('matchId') matchId: string,
+    @Param('unitId') unitId: string,
+    @Request() req: ExpressRequest
+  ) {
+    const tenantId = req.session.tenantId!
+    return this.scheduleService.generateUnitBattles(tenantId, matchId, unitId)
+  }
+}

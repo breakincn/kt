@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.json",
+  "references": [{ "path": "../../libraries/config/tsconfig.json" }],
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "**/*spec.ts",
+    "assets",
+    "knexfile.ts",
+    "drizzle.config.ts",
+    "kysely-migrate.config.ts"
+  ],
+  "compilerOptions": {
+    "baseUrl": "./",
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "paths": {
+      "libraries/*": ["../../libraries/*"]
+    },
+    "esModuleInterop": true
+  }
+}
