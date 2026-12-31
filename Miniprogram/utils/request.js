@@ -9,8 +9,13 @@ const TOKEN_ERROR_CODES = [
 
 // wx.cloud.callContainer 超时上限为 15000ms
 const CLOUD_TIMEOUT = 15000
+// 兜底超时比底层超时多 2 秒，保证 promise 一定会 settle，不会让页面永久停在「正在加载」
+const WATCHDOG_MARGIN = 2000
 
 let refreshingTask = null
+
+// 同一时刻相同的 GET 请求只发一次，避免页面多处同时拉同一份列表
+const inflight = {}
 
 function networkMessage(err) {
   const msg = (err && err.errMsg) || ''
@@ -63,16 +68,36 @@ function parseError(statusCode, data, fallbackMessage) {
 // 直连 HTTP（备用方案 / 本地调试）
 function httpRequest(options) {
   return new Promise((resolve, reject) => {
+    const timeout = options.timeout || 20000
+    let settled = false
+    // 兜底：底层回调丢失时也要结束等待
+    const watchdog = setTimeout(function () {
+      if (settled) return
+      settled = true
+      reject({
+        statusCode: 0,
+        businessCode: 'NETWORK_ERROR',
+        message: '请求超时，请检查网络后重试',
+        raw: { errMsg: 'request:fail timeout (watchdog)' }
+      })
+    }, timeout + WATCHDOG_MARGIN)
+
     wx.request({
       url: config.getBaseUrl() + options.path,
       method: options.method || 'GET',
       data: options.data,
       header: options.header || {},
-      timeout: options.timeout || 20000,
+      timeout: timeout,
       success: function (res) {
+        if (settled) return
+        settled = true
+        clearTimeout(watchdog)
         resolve({ statusCode: res.statusCode, data: res.data })
       },
       fail: function (err) {
+        if (settled) return
+        settled = true
+        clearTimeout(watchdog)
         reject({
           statusCode: 0,
           businessCode: 'NETWORK_ERROR',
@@ -98,18 +123,39 @@ function cloudRequest(options) {
     const header = Object.assign({}, options.header || {}, {
       'X-WX-SERVICE': config.getCloudService()
     })
+    // callContainer 超时上限 15000ms，超出会被底层截断
+    const timeout = Math.min(options.timeout || CLOUD_TIMEOUT, CLOUD_TIMEOUT)
+    let settled = false
+    // 兜底：callContainer 偶尔既不 success 也不 fail，页面会永久停在「正在加载」
+    const watchdog = setTimeout(function () {
+      if (settled) return
+      settled = true
+      reject({
+        statusCode: 0,
+        businessCode: 'CLOUD_RUN_ERROR',
+        message: '云托管请求超时，请稍后重试',
+        raw: { errMsg: 'cloud.callContainer:fail timeout (watchdog)' }
+      })
+    }, timeout + WATCHDOG_MARGIN)
+
     wx.cloud.callContainer({
       config: { env: config.getCloudEnv() },
       path: config.CLOUD_RUN.apiPrefix + options.path,
       method: options.method || 'GET',
       data: options.data,
       header: header,
-      timeout: CLOUD_TIMEOUT,
+      timeout: timeout,
       dataType: 'json',
       success: function (res) {
+        if (settled) return
+        settled = true
+        clearTimeout(watchdog)
         resolve({ statusCode: res.statusCode, data: res.data })
       },
       fail: function (err) {
+        if (settled) return
+        settled = true
+        clearTimeout(watchdog)
         reject({
           statusCode: 0,
           businessCode: 'CLOUD_RUN_ERROR',
@@ -160,6 +206,31 @@ function refreshAccessToken(oldSession) {
 }
 
 async function request(options) {
+  const method = options.method || 'GET'
+  // 公开的 GET 列表做并发去重：同一路径+参数同时只有一个请求在飞
+  const dedupeKey =
+    method === 'GET' && options.dedupe !== false
+      ? method + ' ' + options.url + ' ' + JSON.stringify(options.data || null)
+      : ''
+  if (dedupeKey && inflight[dedupeKey]) {
+    return inflight[dedupeKey]
+  }
+
+  const task = doRequest(options).then(
+    (value) => {
+      if (dedupeKey) delete inflight[dedupeKey]
+      return value
+    },
+    (error) => {
+      if (dedupeKey) delete inflight[dedupeKey]
+      throw error
+    }
+  )
+  if (dedupeKey) inflight[dedupeKey] = task
+  return task
+}
+
+async function doRequest(options) {
   const auth = options.auth !== false
   const current = session.getSession()
   const token = current ? current.accessToken : ''

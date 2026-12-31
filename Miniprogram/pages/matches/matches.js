@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const cache = require('../../utils/cache')
 const format = require('../../utils/format')
 
 function normalizeMatch(match) {
@@ -64,16 +65,44 @@ Page({
     const params = { perPage: 20, currentPage: page }
     if (keyword) params.name = keyword
     const isFirst = page === 1
-    if (isFirst) {
+    // 只有「首页 + 无搜索词」才用缓存：搜索结果和翻页不适合缓存
+    const useCache = isFirst && !keyword && !fromPull
+
+    if (useCache) {
+      const cached = cache.get(cache.KEYS.matches)
+      if (cached && cached.data && Array.isArray(cached.data.items)) {
+        // 有缓存：立即渲染，不再显示整屏「正在加载」
+        this.setData({
+          items: cached.data.items.map(normalizeMatch),
+          total: cached.data.total || cached.data.items.length,
+          page: 1,
+          lastPage: cached.data.lastPage || 1,
+          loading: false,
+          loadingMore: false,
+          errorText: ''
+        })
+        if (cached.fresh) return
+      } else {
+        this.setData({ loading: true, errorText: '' })
+      }
+    } else if (isFirst) {
       this.setData({ loading: true, errorText: '' })
     } else {
       this.setData({ loadingMore: true })
     }
+
     api
       .getMatches(params)
       .then((res) => {
         const list = ((res && res.data) || []).map(normalizeMatch)
         const pagination = (res && res.pagination) || {}
+        if (useCache) {
+          cache.set(cache.KEYS.matches, {
+            items: (res && res.data) || [],
+            total: pagination.total || list.length,
+            lastPage: pagination.lastPage || 1
+          })
+        }
         this.setData({
           items: isFirst ? list : this.data.items.concat(list),
           total: pagination.total || list.length,
@@ -85,6 +114,11 @@ Page({
         })
       })
       .catch((err) => {
+        // 已经有内容时静默失败，不把列表换成报错页
+        if (this.data.items.length > 0) {
+          this.setData({ loading: false, loadingMore: false })
+          return
+        }
         this.setData({
           loading: false,
           loadingMore: false,
@@ -97,7 +131,7 @@ Page({
   },
 
   onRetry() {
-    this.load(1)
+    this.load(1, true)
   },
 
   onTapMatch(event) {

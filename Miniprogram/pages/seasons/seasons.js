@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const cache = require('../../utils/cache')
 const format = require('../../utils/format')
 const session = require('../../utils/session')
 
@@ -41,12 +42,28 @@ Page({
     this.load(true)
   },
 
+  // fromPull：下拉刷新，强制走网络；否则缓存够新就直接用，不再等网络
   load(fromPull) {
-    this.setData({ loading: true, errorText: '' })
+    const cached = fromPull ? null : cache.get(cache.KEYS.seasons)
+    if (cached && Array.isArray(cached.data)) {
+      // 有缓存：立即渲染，不再显示整屏「正在加载」
+      this.setData({
+        items: cached.data.map(normalizeSeason),
+        loading: false,
+        loaded: true,
+        errorText: ''
+      })
+      // 缓存还在新鲜期内就不重复拉取
+      if (cached.fresh) return
+    } else {
+      this.setData({ loading: true, errorText: '' })
+    }
+
     api
       .getSeasons({ perPage: 50, currentPage: 1 })
       .then((res) => {
         const list = (res && res.data) || []
+        cache.set(cache.KEYS.seasons, list)
         this.setData({
           items: list.map(normalizeSeason),
           loading: false,
@@ -54,6 +71,11 @@ Page({
         })
       })
       .catch((err) => {
+        // 已经有内容时静默失败，不把列表换成报错页
+        if (this.data.items.length > 0) {
+          this.setData({ loading: false })
+          return
+        }
         this.setData({
           loading: false,
           errorText: format.mapServerMessage(err.message)
@@ -65,7 +87,7 @@ Page({
   },
 
   onRetry() {
-    this.load()
+    this.load(true)
   },
 
   onTapSeason(event) {
