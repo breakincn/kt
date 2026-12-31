@@ -1,5 +1,5 @@
 import { ScissorOutlined, UploadOutlined } from '@ant-design/icons'
-import { Button, Form, Image, Input, Space, Typography, Upload, message } from 'antd'
+import { App, Button, Form, Image, Input, Space, Typography, Upload } from 'antd'
 import type { UploadProps } from 'antd'
 import { useState } from 'react'
 import { api } from '../apis/client'
@@ -31,6 +31,8 @@ function errorText(err: unknown, fallback: string): string {
  * 也能手动填已有链接，还能按小程序展示位比例裁剪。上传/裁剪成功后自动回填链接。
  */
 export const ImageUrlField = ({ name, label, placeholder, extra, slots }: ImageUrlFieldProps) => {
+  // 用 App.useApp() 拿到的 message 会跟随 ConfigProvider 的深浅色主题（静态 message 不会）
+  const { message } = App.useApp()
   const form = Form.useFormInstance()
   const [uploading, setUploading] = useState(false)
   const [cropOpen, setCropOpen] = useState(false)

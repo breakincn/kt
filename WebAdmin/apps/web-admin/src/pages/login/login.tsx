@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import ktjwLogo from '../../assets/ktjw-logo.png'
 import { getApiHost, getDefaultApiHost, setApiHost } from '../../apis/api-host'
 import { api } from '../../apis/client'
+import { ThemeToggle } from '../../components/theme-toggle'
 import { UserContext } from '../../hooks/user-provider/user-provider'
 import { ROLE_LABELS } from '../../utils/format'
 
@@ -67,8 +68,9 @@ export const Login = () => {
   }
 
   return (
-    <div className='min-h-screen flex items-center justify-center bg-[#f4f5f7] px-4'>
+    <div className='login-page min-h-screen flex items-center justify-center px-4'>
       {contextHolder}
+      <ThemeToggle style={{ position: 'fixed', top: 16, right: 16 }} />
       <Card style={{ width: 420, maxWidth: '100%' }}>
         <div className='flex flex-col items-center mb-6'>
           <img src={ktjwLogo} alt='logo' style={{ width: 56, height: 56, borderRadius: 16 }} />

@@ -2,10 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* 登录页背景与页面兜底底色（浅色） */
+  --login-bg: #f4f5f7;
+  --app-bg: #f5f6f8;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  /* 深色登录页：顶部一点冷色微光，整体压暗 */
+  --login-bg: radial-gradient(900px 520px at 50% -10%, #1b2333 0%, #0b0d12 62%);
+  --app-bg: #000000;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  background-color: var(--app-bg);
+}
+
 body {
   margin: 0;
   font-family: '微软雅黑', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: var(--app-bg);
+}
+
+.login-page {
+  background: var(--login-bg);
+  transition: background-color 0.25s ease;
 }

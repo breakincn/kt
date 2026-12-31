@@ -1,5 +1,5 @@
 import { CloseOutlined, ScissorOutlined } from '@ant-design/icons'
-import { Alert, Button, Modal, Radio, Slider, Space, Spin, Typography, message } from 'antd'
+import { Alert, App, Button, Modal, Radio, Slider, Space, Spin, Typography } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Cropper, { type Area, type MediaSize } from 'react-easy-crop'
 import 'react-easy-crop/react-easy-crop.css'
@@ -226,6 +226,8 @@ function SlotPreview({
 }
 
 export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageCropModalProps) => {
+  // 用 App.useApp() 拿到的 message 会跟随 ConfigProvider 的深浅色主题（静态 message 不会）
+  const { message } = App.useApp()
   // 只有 cover 展示位需要裁剪；contain 展示位（详情页横幅）本身不裁切
   const croppable = useMemo(() => croppableSlots(slots), [slots])
   const [slotKey, setSlotKey] = useState(croppable[0]?.key ?? '')

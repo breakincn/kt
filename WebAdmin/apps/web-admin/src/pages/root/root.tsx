@@ -8,13 +8,40 @@ import bgLayer2 from '../../assets/background-layer-2.png'
 import bgLayer3 from '../../assets/background-layer-3.png'
 import ktjwLogo from '../../assets/ktjw-logo.png'
 import defaultAvatar from '../../assets/default-avatar.jpeg'
+import { ThemeToggle } from '../../components/theme-toggle'
 import { UserContext } from '../../hooks/user-provider/user-provider'
+import { useThemeMode } from '../../theme/theme-provider'
 import { ROLE_LABELS } from '../../utils/format'
 import defaultProps from './defaultProps'
 import './root.css'
 
+// 背景装饰图是浅色插画，仅在浅色模式下展示，避免深色模式下出现亮块
+const BG_LAYOUT_IMAGES = [
+  {
+    src: bgLayer1,
+    left: 85,
+    bottom: 100,
+    height: '303px'
+  },
+  {
+    src: bgLayer2,
+    bottom: -68,
+    right: -45,
+    height: '303px'
+  },
+  {
+    src: bgLayer3,
+    bottom: 0,
+    left: 0,
+    width: '331px'
+  }
+]
+
 export const Root = () => {
   const [messageApi, contextHolder] = message.useMessage()
+  const { mode } = useThemeMode()
+  // 深色模式下 ProLayout 同步切到暗色算法（头部、侧栏、菜单跟随 antd 暗色 token）
+  const isDark = mode === 'dark'
 
   const settings: ProSettings | undefined = {
     fixSiderbar: true,
@@ -42,10 +69,12 @@ export const Root = () => {
         <ProLayout
           {...defaultProps}
           {...settings}
+          navTheme={isDark ? 'realDark' : 'light'}
           siderWidth={260}
           siderMenuType='group'
           logo={ktjwLogo}
           style={{ height: '100vh', minHeight: '800px' }}
+          actionsRender={() => [<ThemeToggle key='theme-toggle' />]}
           avatarProps={{
             src: defaultAvatar,
             title: user?.account || ROLE_LABELS[user?.role || ''] || '管理员',
@@ -73,26 +102,7 @@ export const Root = () => {
               )
             }
           }}
-          bgLayoutImgList={[
-            {
-              src: bgLayer1,
-              left: 85,
-              bottom: 100,
-              height: '303px'
-            },
-            {
-              src: bgLayer2,
-              bottom: -68,
-              right: -45,
-              height: '303px'
-            },
-            {
-              src: bgLayer3,
-              bottom: 0,
-              left: 0,
-              width: '331px'
-            }
-          ]}
+          bgLayoutImgList={isDark ? [] : BG_LAYOUT_IMAGES}
           location={{ pathname }}
           menu={{ collapsedShowGroupTitle: true }}
           menuItemRender={(item, dom) => (
