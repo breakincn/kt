@@ -57,7 +57,9 @@ export class CosStorageService {
         mimeType: props.mimeType,
         metaId
       })
-      return { key, url: `${this.publicBaseUrl}/${key}` }
+      const url = `${this.publicBaseUrl}/${key}`
+      await this.verifyPublicReadable(url)
+      return { key, url }
     } catch (error) {
       // 真实原因只进日志，接口只回业务错误码
       this.logger.error(`对象存储上传失败 key=${key}`, error instanceof Error ? error.stack : String(error))
@@ -147,7 +149,9 @@ export class CosStorageService {
         // Web 后台是账号密码登录的租户管理员，没有 openid；官方文档说明管理端可传空字符串
         openid: '',
         bucket: this.bucket,
-        paths: [`/${key}`]
+        // 必须与 putObject 的 Key 完全一致（官方示例两者用同一个 cloudpath），
+        // 元数据与真实路径不符时会被云托管按「未知」处理，小程序端可能读不到
+        paths: [key]
       },
       { timeout: OPEN_API_TIMEOUT, headers: { 'content-type': 'application/json' } }
     )
@@ -156,6 +160,26 @@ export class CosStorageService {
       throw new Error(`/_/cos/metaid/encode 返回异常: ${JSON.stringify(data)}`)
     }
     return metaId
+  }
+
+  /**
+   * 上传后自检：用公开链接拉一次文件头，确认「存储权限」允许所有用户可读。
+   * 读不到只记警告日志、不阻断上传——权限改动有 1~3 分钟生效期，且失败原因需要看日志定位。
+   */
+  private async verifyPublicReadable(url: string): Promise<void> {
+    try {
+      const response = await Axios.get(url, {
+        timeout: OPEN_API_TIMEOUT,
+        responseType: 'stream',
+        headers: { Range: 'bytes=0-0' }
+      })
+      response.data?.destroy?.()
+      if (response.status >= 200 && response.status < 300) return
+      this.logger.warn(`上传成功但公开链接不可读 status=${response.status} url=${url}`)
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status
+      this.logger.warn(`上传成功但公开链接不可读 status=${status ?? 'unknown'} url=${url}`)
+    }
   }
 
   private putObject(params: { key: string; body: Buffer; mimeType: string; metaId: string }): Promise<void> {
