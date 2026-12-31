@@ -12,7 +12,7 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags
 import { Request as ExpressRequest } from 'express'
 import { memoryStorage } from 'multer'
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+const MAX_IMAGE_SIZE = 1 * 1024 * 1024
 // 云托管域名请求体上限 20MiB，multer 硬上限留出 multipart 头部余量；业务上限由下面的 MAX_IMAGE_SIZE 控制
 const HARD_BODY_LIMIT = 19 * 1024 * 1024
 

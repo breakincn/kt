@@ -11,9 +11,13 @@ import {
   slotAspect
 } from './display-slots'
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+const MAX_IMAGE_SIZE = 1 * 1024 * 1024
 /** 裁剪输出最长边上限，避免产出超大图 */
 const MAX_OUTPUT_SIDE = 2000
+/** 压缩兜底：逐级降低输出最长边 */
+const SIDE_STEPS = [MAX_OUTPUT_SIDE, 1400, 1000, 700]
+/** 压缩兜底：逐级降低 JPEG 质量 */
+const QUALITY_STEPS = [0.92, 0.8, 0.65]
 /** 预览区宽度（px），仅用于把 rpx 尺寸等比缩小展示 */
 const PREVIEW_WIDTH = 220
 
@@ -39,10 +43,16 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/** 按裁剪区域从原图导出新图 */
-async function cropToBlob(src: string, area: Area, mimeType: string): Promise<Blob> {
+/** 按裁剪区域从原图导出新图，输出尺寸与质量可调 */
+async function cropToBlob(
+  src: string,
+  area: Area,
+  mimeType: string,
+  quality: number,
+  maxSide: number
+): Promise<Blob> {
   const img = await loadImage(src)
-  const scale = Math.min(1, MAX_OUTPUT_SIDE / Math.max(area.width, area.height))
+  const scale = Math.min(1, maxSide / Math.max(area.width, area.height))
   const outWidth = Math.max(1, Math.round(area.width * scale))
   const outHeight = Math.max(1, Math.round(area.height * scale))
   const canvas = document.createElement('canvas')
@@ -51,9 +61,38 @@ async function cropToBlob(src: string, area: Area, mimeType: string): Promise<Bl
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('浏览器不支持 canvas')
   ctx.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, outWidth, outHeight)
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mimeType, 0.92))
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mimeType, quality))
   if (!blob) throw new Error('裁剪失败')
   return blob
+}
+
+/**
+ * 导出裁剪结果并保证不超过体积上限。
+ * 先按原格式最高质量试，超限则逐级降尺寸、降质量重试——
+ * 1MB 上限比原先严格得多，只降级一次 JPEG 往往不够。
+ */
+async function exportWithinLimit(
+  src: string,
+  area: Area,
+  mimeType: string
+): Promise<{ blob: Blob; mimeType: string }> {
+  let smallest = Infinity
+  // 首选：原格式 + 最高质量 + 最大边
+  const preferred = await cropToBlob(src, area, mimeType, QUALITY_STEPS[0], SIDE_STEPS[0])
+  if (preferred.size <= MAX_IMAGE_SIZE) return { blob: preferred, mimeType }
+  smallest = Math.min(smallest, preferred.size)
+
+  // 兜底：统一转 JPEG，逐级降尺寸与质量
+  for (const side of SIDE_STEPS) {
+    for (const quality of QUALITY_STEPS) {
+      const blob = await cropToBlob(src, area, 'image/jpeg', quality, side)
+      smallest = Math.min(smallest, blob.size)
+      if (blob.size <= MAX_IMAGE_SIZE) return { blob, mimeType: 'image/jpeg' }
+    }
+  }
+  throw new Error(
+    `裁剪后图片仍超过 1MB（最小 ${(smallest / 1024 / 1024).toFixed(2)}MB），请缩小裁剪区域`
+  )
 }
 
 type Rect = { x: number; y: number; width: number; height: number }
@@ -246,21 +285,9 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
     }
     setSaving(true)
     try {
-      const blob = await cropToBlob(src, area, mimeType)
-      if (blob.size > MAX_IMAGE_SIZE) {
-        // 体积超限时降级为 JPEG 再试一次
-        const fallback = await cropToBlob(src, area, 'image/jpeg')
-        if (fallback.size > MAX_IMAGE_SIZE) {
-          throw new Error('裁剪后图片仍超过 5MB，请缩小裁剪区域')
-        }
-        const ext = 'jpg'
-        const file = new File([fallback], `cropped.${ext}`, { type: 'image/jpeg' })
-        const result = await api.uploadImage(file)
-        onCropped(result.url)
-        return
-      }
-      const ext = mimeType === 'image/png' ? 'png' : 'jpg'
-      const file = new File([blob], `cropped.${ext}`, { type: mimeType })
+      const exported = await exportWithinLimit(src, area, mimeType)
+      const ext = exported.mimeType === 'image/png' ? 'png' : 'jpg'
+      const file = new File([exported.blob], `cropped.${ext}`, { type: exported.mimeType })
       const result = await api.uploadImage(file)
       onCropped(result.url)
     } catch (err) {

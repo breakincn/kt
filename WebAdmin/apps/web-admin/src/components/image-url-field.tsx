@@ -6,7 +6,7 @@ import { api } from '../apis/client'
 import type { DisplaySlot } from './display-slots'
 import { ImageCropModal } from './image-crop-modal'
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+const MAX_IMAGE_SIZE = 1 * 1024 * 1024
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 type ImageUrlFieldProps = {
@@ -42,7 +42,7 @@ export const ImageUrlField = ({ name, label, placeholder, extra, slots }: ImageU
       return Upload.LIST_IGNORE
     }
     if (file.size > MAX_IMAGE_SIZE) {
-      message.error('图片不能超过 5MB')
+      message.error('图片不能超过 1MB')
       return Upload.LIST_IGNORE
     }
     return true

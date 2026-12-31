@@ -44,10 +44,19 @@ describe('UploadController', () => {
     expect(uploadImage).not.toHaveBeenCalled()
   })
 
-  it('超过 5MB 时抛文件过大', async () => {
-    const file = buildFile({ size: 5 * 1024 * 1024 + 1 })
+  it('超过 1MB 时抛文件过大', async () => {
+    const file = buildFile({ size: 1 * 1024 * 1024 + 1 })
     await expect(controller.uploadImage(file, req)).rejects.toBeInstanceOf(UploadFileTooLargeException)
     expect(uploadImage).not.toHaveBeenCalled()
+  })
+
+  it('恰好 1MB 时允许上传（边界不含）', async () => {
+    uploadImage.mockResolvedValue({ key: 'k', url: 'https://bucket.tcb.qcloud.la/k' })
+    const file = buildFile({ size: 1 * 1024 * 1024 })
+
+    await controller.uploadImage(file, req)
+
+    expect(uploadImage).toHaveBeenCalled()
   })
 
   it('合法图片转存后返回链接，目录按租户隔离', async () => {

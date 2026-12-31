@@ -32,6 +32,6 @@
   "ACTIVITY_ALREADY_EXISTS": "activity already exists",
   "UPLOAD_FILE_MISSING": "please select an image to upload",
   "UPLOAD_FILE_TYPE_UNSUPPORTED": "only png, jpg and webp images are supported",
-  "UPLOAD_FILE_TOO_LARGE": "image size must not exceed 5MB",
+  "UPLOAD_FILE_TOO_LARGE": "image size must not exceed 1MB",
   "UPLOAD_STORAGE_FAILED": "failed to upload the image, please try again later"
 }
