@@ -1,8 +1,10 @@
-import { UploadOutlined } from '@ant-design/icons'
+import { ScissorOutlined, UploadOutlined } from '@ant-design/icons'
 import { Button, Form, Image, Input, Space, Typography, Upload, message } from 'antd'
 import type { UploadProps } from 'antd'
 import { useState } from 'react'
 import { api } from '../apis/client'
+import type { DisplaySlot } from './display-slots'
+import { ImageCropModal } from './image-crop-modal'
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
@@ -13,6 +15,11 @@ type ImageUrlFieldProps = {
   label: string
   placeholder?: string
   extra?: string
+  /**
+   * 该图片在小程序端的展示位。传入后会出现「裁剪」按钮，
+   * 运营可按展示位比例裁剪，避免小程序 aspectFill 居中裁掉主体。
+   */
+  slots?: DisplaySlot[]
 }
 
 function errorText(err: unknown, fallback: string): string {
@@ -21,11 +28,12 @@ function errorText(err: unknown, fallback: string): string {
 
 /**
  * 图片字段：既能点「上传图片」直接传本地文件（服务端转存到云托管对象存储），
- * 也能手动填已有链接。上传成功后自动把返回的链接回填到输入框。
+ * 也能手动填已有链接，还能按小程序展示位比例裁剪。上传/裁剪成功后自动回填链接。
  */
-export const ImageUrlField = ({ name, label, placeholder, extra }: ImageUrlFieldProps) => {
+export const ImageUrlField = ({ name, label, placeholder, extra, slots }: ImageUrlFieldProps) => {
   const form = Form.useFormInstance()
   const [uploading, setUploading] = useState(false)
+  const [cropOpen, setCropOpen] = useState(false)
   const value = Form.useWatch(name, form) as string | undefined
 
   const beforeUpload: UploadProps['beforeUpload'] = (file) => {
@@ -61,7 +69,7 @@ export const ImageUrlField = ({ name, label, placeholder, extra }: ImageUrlField
       <Form.Item label={label} name={name} extra={extra} style={{ marginBottom: 8 }}>
         <Input placeholder={placeholder || 'https://example.com/image.png'} allowClear />
       </Form.Item>
-      <Space align='center' style={{ marginBottom: 16 }}>
+      <Space align='center' wrap style={{ marginBottom: 16 }}>
         <Upload
           showUploadList={false}
           accept={ACCEPTED_TYPES.join(',')}
@@ -72,12 +80,35 @@ export const ImageUrlField = ({ name, label, placeholder, extra }: ImageUrlField
             上传图片
           </Button>
         </Upload>
+        {slots && slots.length > 0 ? (
+          <Button
+            icon={<ScissorOutlined />}
+            disabled={!value}
+            onClick={() => setCropOpen(true)}
+            title={value ? '按小程序展示位比例裁剪' : '请先上传或填写图片链接'}
+          >
+            裁剪
+          </Button>
+        ) : null}
         {value ? (
           <Image src={value} width={48} height={48} style={{ objectFit: 'cover', borderRadius: 8 }} />
         ) : (
           <Typography.Text type='secondary'>未设置</Typography.Text>
         )}
       </Space>
+      {slots && slots.length > 0 && value ? (
+        <ImageCropModal
+          open={cropOpen}
+          src={value}
+          slots={slots}
+          onCancel={() => setCropOpen(false)}
+          onCropped={(url) => {
+            form.setFieldValue(name, url)
+            setCropOpen(false)
+            message.success('已裁剪并上传')
+          }}
+        />
+      ) : null}
     </>
   )
 }

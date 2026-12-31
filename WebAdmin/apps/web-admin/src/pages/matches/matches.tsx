@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../apis/client'
 import type { CreateMatchPayload, Match, Season } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
+import { MATCH_VISUAL_SLOTS } from '../../components/display-slots'
 import { formatDateTime, matchStatusLabel } from '../../utils/format'
 
 const PAGE_SIZE = 20
@@ -309,7 +310,8 @@ export const MatchesPage = () => {
             name='visual'
             label='宣传图'
             placeholder='https://example.com/visual.jpg'
-            extra='选填，可直接上传 png/jpg/webp（不超过 5MB），也可以填写已有图片链接'
+            extra='选填，可直接上传 png/jpg/webp（不超过 5MB），也可以填写已有图片链接。上传后建议点「裁剪」按小程序展示位调整'
+            slots={MATCH_VISUAL_SLOTS}
           />
           <Form.Item
             label='比赛开始'
