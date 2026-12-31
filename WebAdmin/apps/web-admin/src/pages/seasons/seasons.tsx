@@ -223,13 +223,13 @@ export const SeasonsPage = () => {
             name='logo'
             label='Logo'
             placeholder='https://example.com/logo.png'
-            extra='选填，可直接上传 png/jpg/webp（不超过 1MB），也可以填写已有图片链接。小程序端当前不展示 Logo，尺寸不限'
+            extra='选填，可直接上传 png/jpg/webp（超过 1MB 会自动压缩），也可以填写已有图片链接。小程序端当前不展示 Logo，尺寸不限'
           />
           <ImageUrlField
             name='visual'
             label='宣传图'
             placeholder='https://example.com/visual.jpg'
-            extra='选填，可直接上传 png/jpg/webp（不超过 1MB），也可以填写已有图片链接'
+            extra='选填，可直接上传 png/jpg/webp（超过 1MB 会自动压缩），也可以填写已有图片链接'
             slots={SEASON_VISUAL_SLOTS}
             recommend={SEASON_VISUAL_RECOMMENDED}
           />

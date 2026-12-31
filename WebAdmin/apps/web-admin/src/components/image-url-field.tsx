@@ -3,12 +3,13 @@ import { App, Button, Form, Image, Input, Space, Typography, Upload } from 'antd
 import type { UploadProps } from 'antd'
 import { useEffect, useState } from 'react'
 import { api } from '../apis/client'
+import { ACCEPTED_IMAGE_TYPES, compressImageToLimit, formatFileSize } from '../utils/image-compress'
 import type { DisplaySlot, RecommendedSize } from './display-slots'
 import { evaluateVisualFit, slotPxLabel } from './display-slots'
 import { ImageCropModal } from './image-crop-modal'
 
-const MAX_IMAGE_SIZE = 1 * 1024 * 1024
-const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+/** 超过该体积限制的图片不再尝试浏览器内压缩，避免占用过多内存 */
+const MAX_COMPRESS_INPUT_SIZE = 20 * 1024 * 1024
 
 type ImageUrlFieldProps = {
   /** 表单字段名，对应提交时的图片链接 */
@@ -72,14 +73,15 @@ export const ImageUrlField = ({ name, label, placeholder, extra, slots, recommen
     recommend && slots && natural ? evaluateVisualFit(natural.width, natural.height, slots, recommend) : []
 
   const beforeUpload: UploadProps['beforeUpload'] = (file) => {
-    if (!ACCEPTED_TYPES.includes(file.type)) {
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
       message.error('仅支持 png、jpg、webp 格式的图片')
       return Upload.LIST_IGNORE
     }
-    if (file.size > MAX_IMAGE_SIZE) {
-      message.error('图片不能超过 1MB')
+    if (file.size > MAX_COMPRESS_INPUT_SIZE) {
+      message.error(`图片超过 ${formatFileSize(MAX_COMPRESS_INPUT_SIZE)}，请先压缩后再上传`)
       return Upload.LIST_IGNORE
     }
+    // 超过 1MB 的图片不在这里拦截，交给 customRequest 内自动压缩到 1MB 以内再上传
     return true
   }
 
@@ -87,9 +89,14 @@ export const ImageUrlField = ({ name, label, placeholder, extra, slots, recommen
     const file = options.file as File
     setUploading(true)
     try {
-      const result = await api.uploadImage(file)
+      const prepared = await compressImageToLimit(file)
+      const result = await api.uploadImage(prepared.file)
       form.setFieldValue(name, result.url)
-      message.success('图片已上传')
+      message.success(
+        prepared.compressed
+          ? `图片已压缩（${formatFileSize(prepared.originalSize)} → ${formatFileSize(prepared.file.size)}）并上传`
+          : '图片已上传'
+      )
       options.onSuccess?.(result)
     } catch (err) {
       message.error(errorText(err, '图片上传失败'))
@@ -162,7 +169,7 @@ export const ImageUrlField = ({ name, label, placeholder, extra, slots, recommen
       <Space align='center' wrap style={{ marginBottom: 16 }}>
         <Upload
           showUploadList={false}
-          accept={ACCEPTED_TYPES.join(',')}
+          accept={ACCEPTED_IMAGE_TYPES.join(',')}
           beforeUpload={beforeUpload}
           customRequest={customRequest}
         >

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Cropper, { type Area, type MediaSize } from 'react-easy-crop'
 import 'react-easy-crop/react-easy-crop.css'
 import { api } from '../apis/client'
+import { MAX_IMAGE_SIZE } from '../utils/image-compress'
 import {
   type DisplaySlot,
   containHeight,
@@ -11,7 +12,6 @@ import {
   slotAspect
 } from './display-slots'
 
-const MAX_IMAGE_SIZE = 1 * 1024 * 1024
 /** 裁剪输出最长边上限，避免产出超大图 */
 const MAX_OUTPUT_SIDE = 2000
 /** 压缩兜底：逐级降低输出最长边 */

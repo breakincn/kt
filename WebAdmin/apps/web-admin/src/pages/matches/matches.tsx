@@ -310,7 +310,7 @@ export const MatchesPage = () => {
             name='visual'
             label='宣传图'
             placeholder='https://example.com/visual.jpg'
-            extra='选填，可直接上传 png/jpg/webp（不超过 1MB），也可以填写已有图片链接'
+            extra='选填，可直接上传 png/jpg/webp（超过 1MB 会自动压缩），也可以填写已有图片链接'
             slots={MATCH_VISUAL_SLOTS}
             recommend={MATCH_VISUAL_RECOMMENDED}
           />
