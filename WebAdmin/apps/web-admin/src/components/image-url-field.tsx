@@ -1,9 +1,10 @@
 import { ScissorOutlined, UploadOutlined } from '@ant-design/icons'
 import { App, Button, Form, Image, Input, Space, Typography, Upload } from 'antd'
 import type { UploadProps } from 'antd'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../apis/client'
-import type { DisplaySlot } from './display-slots'
+import type { DisplaySlot, RecommendedSize } from './display-slots'
+import { evaluateVisualFit, slotPxLabel } from './display-slots'
 import { ImageCropModal } from './image-crop-modal'
 
 const MAX_IMAGE_SIZE = 1 * 1024 * 1024
@@ -20,6 +21,19 @@ type ImageUrlFieldProps = {
    * 运营可按展示位比例裁剪，避免小程序 aspectFill 居中裁掉主体。
    */
   slots?: DisplaySlot[]
+  /** 推荐上传尺寸（px）。传入后在表单里显示推荐长宽与各展示位实际像素 */
+  recommend?: RecommendedSize
+}
+
+/** 读取图片真实像素；跨域失败时返回 null（只影响提示，不影响上传） */
+function probeNaturalSize(src: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const img = new window.Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight })
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
 }
 
 function errorText(err: unknown, fallback: string): string {
@@ -30,13 +44,32 @@ function errorText(err: unknown, fallback: string): string {
  * 图片字段：既能点「上传图片」直接传本地文件（服务端转存到云托管对象存储），
  * 也能手动填已有链接，还能按小程序展示位比例裁剪。上传/裁剪成功后自动回填链接。
  */
-export const ImageUrlField = ({ name, label, placeholder, extra, slots }: ImageUrlFieldProps) => {
+export const ImageUrlField = ({ name, label, placeholder, extra, slots, recommend }: ImageUrlFieldProps) => {
   // 用 App.useApp() 拿到的 message 会跟随 ConfigProvider 的深浅色主题（静态 message 不会）
   const { message } = App.useApp()
   const form = Form.useFormInstance()
   const [uploading, setUploading] = useState(false)
   const [cropOpen, setCropOpen] = useState(false)
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null)
   const value = Form.useWatch(name, form) as string | undefined
+
+  // 探测当前图片真实像素，用于提示它在各展示位会怎样显示
+  useEffect(() => {
+    if (!value) {
+      setNatural(null)
+      return
+    }
+    let alive = true
+    probeNaturalSize(value).then((size) => {
+      if (alive) setNatural(size)
+    })
+    return () => {
+      alive = false
+    }
+  }, [value])
+
+  const fitHints =
+    recommend && slots && natural ? evaluateVisualFit(natural.width, natural.height, slots, recommend) : []
 
   const beforeUpload: UploadProps['beforeUpload'] = (file) => {
     if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -71,6 +104,61 @@ export const ImageUrlField = ({ name, label, placeholder, extra, slots }: ImageU
       <Form.Item label={label} name={name} extra={extra} style={{ marginBottom: 8 }}>
         <Input placeholder={placeholder || 'https://example.com/image.png'} allowClear />
       </Form.Item>
+      {recommend ? (
+        <div
+          style={{
+            marginBottom: 12,
+            padding: '8px 12px',
+            borderRadius: 8,
+            fontSize: 12,
+            lineHeight: 1.8,
+            border: '1px solid rgba(148, 163, 184, 0.35)'
+          }}
+        >
+          <div>
+            <Typography.Text strong style={{ fontSize: 12 }}>
+              推荐尺寸：
+            </Typography.Text>
+            <Typography.Text style={{ fontSize: 12 }}>
+              宽 {recommend.width} px × 高 {recommend.height} px（比例 {recommend.ratioLabel}）
+            </Typography.Text>
+          </div>
+          <div>
+            <Typography.Text type='secondary' style={{ fontSize: 12 }}>
+              最小尺寸：宽 {recommend.minWidth} px × 高 {recommend.minHeight} px，低于此在高清屏会发虚
+            </Typography.Text>
+          </div>
+          {slots && slots.length > 0 ? (
+            <div>
+              <Typography.Text type='secondary' style={{ fontSize: 12 }}>
+                小程序端实际显示：
+                {slots
+                  .map((slot) => `${slot.label} ${slotPxLabel(slot)}`)
+                  .join('；')}
+              </Typography.Text>
+            </div>
+          ) : null}
+          <div>
+            <Typography.Text type='secondary' style={{ fontSize: 12 }}>
+              {recommend.reason}
+            </Typography.Text>
+          </div>
+          {natural ? (
+            <div>
+              <Typography.Text type='secondary' style={{ fontSize: 12 }}>
+                当前图片：宽 {natural.width} px × 高 {natural.height} px
+              </Typography.Text>
+            </div>
+          ) : null}
+          {fitHints.map((hint, index) => (
+            <div key={`${index}-${hint.text}`}>
+              <Typography.Text type={hint.tone} style={{ fontSize: 12 }}>
+                {hint.text}
+              </Typography.Text>
+            </div>
+          ))}
+        </div>
+      ) : null}
       <Space align='center' wrap style={{ marginBottom: 16 }}>
         <Upload
           showUploadList={false}
