@@ -1,10 +1,31 @@
 import { IntroductionTypeEnum } from '../../manage/types/introduction-type.enum'
+import { MatchStatusEnum } from '../../manage/types/match-status.enum'
 import { Photo } from '../../shared/ddd/value-objects/photo.vo'
 import { Paginate } from '../../shared/paginate/paginate'
 import { DateTimeHelper } from '../../shared/utils/date/date-time-helper'
 import { IntroductionQueryRepo } from '../introduction-query/introduction-query.repo'
 import { MatchQueryRepo } from './match-query.repo'
 import { Inject, Injectable } from '@nestjs/common'
+
+/**
+ * 计算赛事对外展示的实时状态。
+ * 数据库中的 status 只在显式开赛/完赛时改写（如生成场次、启动赛程），
+ * 因此这里按比赛时间窗口兜底：开始前未开始、进行中 running、结束后 finished；
+ * 已显式开赛/完赛的记录保持原状态，不会被时间回退。
+ */
+export function resolveMatchStatus(
+  match: { status?: string | null; competitionStartFrom?: Date | string | null; competitionEndAt?: Date | string | null },
+  now: Date = new Date()
+): MatchStatusEnum {
+  if (match.status === MatchStatusEnum.FINISHED) return MatchStatusEnum.FINISHED
+  const start = match.competitionStartFrom ? new Date(match.competitionStartFrom).getTime() : NaN
+  const end = match.competitionEndAt ? new Date(match.competitionEndAt).getTime() : NaN
+  const current = now.getTime()
+  if (Number.isFinite(end) && current > end) return MatchStatusEnum.FINISHED
+  if (match.status === MatchStatusEnum.RUNNING) return MatchStatusEnum.RUNNING
+  if (Number.isFinite(start) && current >= start) return MatchStatusEnum.RUNNING
+  return MatchStatusEnum.NEW
+}
 
 @Injectable()
 export class MatchQueryService {
@@ -53,7 +74,7 @@ export class MatchQueryService {
     return {
       id: match.id,
       name: match.name,
-      status: match.status,
+      status: resolveMatchStatus(match),
       location: match.location,
       visual: match.visualPath ? Photo.fullUrl(match.visualPath) : null,
       competitionStartFrom: new DateTimeHelper(match.competitionStartFrom).formatToLocalDateTimeString(),

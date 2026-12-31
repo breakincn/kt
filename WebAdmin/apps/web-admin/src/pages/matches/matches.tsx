@@ -8,7 +8,7 @@ import { api } from '../../apis/client'
 import type { CreateMatchPayload, Match, Season } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { MATCH_VISUAL_RECOMMENDED, MATCH_VISUAL_SLOTS } from '../../components/display-slots'
-import { formatDateTime, matchStatusLabel } from '../../utils/format'
+import { formatDateTime, matchStatusLabel, resolveMatchStatus } from '../../utils/format'
 
 const PAGE_SIZE = 20
 
@@ -34,7 +34,7 @@ const STATUS_COLORS: Record<string, string> = {
 // 服务端 Match 实体的 seasonId / competitionDate setter 要求赛事处于「未开始」，
 // 否则整个 PUT 会抛错，因此只有 new 状态允许编辑
 function isEditable(record: Match): boolean {
-  return !record.status || record.status === 'new'
+  return resolveMatchStatus(record) === 'new'
 }
 
 function matchVisual(record: Match): string | null {
@@ -205,9 +205,10 @@ export const MatchesPage = () => {
       dataIndex: 'status',
       key: 'status',
       width: 100,
-      render: (value?: string | null) => {
-        const label = matchStatusLabel(value)
-        return label ? <Tag color={STATUS_COLORS[value || ''] || 'default'}>{label}</Tag> : '—'
+      render: (_, record) => {
+        const status = resolveMatchStatus(record)
+        const label = matchStatusLabel(status)
+        return label ? <Tag color={STATUS_COLORS[status || ''] || 'default'}>{label}</Tag> : '—'
       }
     },
     {
