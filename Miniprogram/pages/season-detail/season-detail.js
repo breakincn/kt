@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const format = require('../../utils/format')
+const hero = require('../../utils/hero')
 
 function parseIntro(raw) {
   if (!raw) return ''
@@ -43,12 +44,27 @@ Page({
     errorText: '',
     season: null,
     introText: '',
-    matches: []
+    matches: [],
+    // 横幅高度按图片原始比例自适应，初始用下限避免图片未加载时塌陷
+    heroHeight: hero.HERO_MIN_HEIGHT_RPX,
+    heroBroken: false
   },
 
   onLoad(options) {
     this.seasonId = options.id || ''
     this.load()
+  },
+
+  onHeroLoad(event) {
+    const height = hero.heroHeightFromLoadEvent(event)
+    if (height !== null && height !== this.data.heroHeight) {
+      this.setData({ heroHeight: height })
+    }
+  },
+
+  onHeroError() {
+    // 图片加载失败时退回文字占位，不留一块空白
+    this.setData({ heroBroken: true })
   },
 
   onPullDownRefresh() {
@@ -76,6 +92,7 @@ Page({
         const matchResult = results[2] || {}
         this.setData({
           loading: false,
+          heroBroken: false,
           season: {
             id: season.id,
             name: season.name || '未命名赛季',

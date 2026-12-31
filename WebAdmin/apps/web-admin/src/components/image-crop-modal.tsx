@@ -4,11 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Cropper, { type Area, type MediaSize } from 'react-easy-crop'
 import 'react-easy-crop/react-easy-crop.css'
 import { api } from '../apis/client'
-import { type DisplaySlot, slotAspect } from './display-slots'
+import {
+  type DisplaySlot,
+  containHeight,
+  croppableSlots,
+  slotAspect
+} from './display-slots'
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 /** 裁剪输出最长边上限，避免产出超大图 */
 const MAX_OUTPUT_SIDE = 2000
+/** 预览区宽度（px），仅用于把 rpx 尺寸等比缩小展示 */
+const PREVIEW_WIDTH = 220
 
 type ImageCropModalProps = {
   open: boolean
@@ -49,11 +56,15 @@ async function cropToBlob(src: string, area: Area, mimeType: string): Promise<Bl
   return blob
 }
 
+type Rect = { x: number; y: number; width: number; height: number }
+
 /**
- * 预览：完整模拟小程序的两步裁切。
- * 第一步：按运营在左侧框选的区域裁出中间图；
- * 第二步：小程序 <image mode="aspectFill"> 再按各展示位比例居中裁切。
- * 只模拟第一步会误导运营——必须把二次裁切也算进去。
+ * 预览：完整模拟小程序的两步处理。
+ * 第一步：按运营在左侧框选的区域裁出中间图（未框选时即整张原图）；
+ * 第二步：按展示位的显示方式处理——
+ *   cover（aspectFill）会再按展示位比例居中裁切，可能丢画面；
+ *   contain（aspectFit）整张显示、容器高度自适应并限制上下限，永不裁切。
+ * 只模拟第一步会误导运营——必须把第二步也算进去。
  */
 function SlotPreview({
   src,
@@ -66,19 +77,17 @@ function SlotPreview({
   area: Area | null
   natural: { width: number; height: number } | null
 }) {
-  const previewWidth = 220
-  const previewHeight = Math.round((previewWidth * slot.height) / slot.width)
-
   // 第一步的结果：没有裁剪区域时就是整张原图
-  const step1 = useMemo(() => {
+  const step1 = useMemo<Rect | null>(() => {
     if (area) return area
     if (!natural) return null
     return { x: 0, y: 0, width: natural.width, height: natural.height }
   }, [area, natural])
 
-  // 第二步：小程序按展示位比例对第一步的结果居中裁切
-  const step2 = useMemo(() => {
+  // 第二步：cover 居中裁切；contain 整张保留
+  const step2 = useMemo<Rect | null>(() => {
     if (!step1) return null
+    if (slot.fit === 'contain') return step1
     const srcAspect = step1.width / step1.height
     const target = slot.width / slot.height
     if (srcAspect > target) {
@@ -89,11 +98,39 @@ function SlotPreview({
     const width = step1.width
     const height = width / target
     return { x: step1.x, y: step1.y + (step1.height - height) / 2, width, height }
-  }, [step1, slot.width, slot.height])
+  }, [step1, slot.fit, slot.width, slot.height])
 
-  // 二次裁切会丢掉多少内容，提示运营当前裁剪框对这个展示位是否合适
+  // 容器尺寸：cover 用固定展示位尺寸；contain 用自适应高度（与小程序一致）
+  const container = useMemo(() => {
+    if (slot.fit === 'contain') {
+      const heightRpx = containHeight(slot, step1?.width ?? 0, step1?.height ?? 0)
+      return { width: PREVIEW_WIDTH, height: Math.round((PREVIEW_WIDTH * heightRpx) / slot.width) }
+    }
+    return {
+      width: PREVIEW_WIDTH,
+      height: Math.round((PREVIEW_WIDTH * slot.height) / slot.width)
+    }
+  }, [slot, step1])
+
+  // 第二步会丢掉多少内容，提示运营当前裁剪框对这个展示位是否合适
   const kept = step2 && step1 ? (step2.width * step2.height) / (step1.width * step1.height) : 1
   const loses = kept < 0.98
+  // contain 展示位：图片是否被缩小到留边（不裁切，但四周会有深色底）
+  const letterboxed =
+    slot.fit === 'contain' && step1 ? container.height < (PREVIEW_WIDTH * step1.height) / step1.width - 0.5 : false
+
+  // 把 step2 区域等比放进容器并居中（aspectFit / aspectFill 的统一实现）
+  const layout = useMemo(() => {
+    if (!step2 || !natural) return null
+    const scale = Math.min(container.width / step2.width, container.height / step2.height)
+    const drawWidth = step2.width * scale
+    const drawHeight = step2.height * scale
+    return {
+      scale,
+      left: (container.width - drawWidth) / 2 - step2.x * scale,
+      top: (container.height - drawHeight) / 2 - step2.y * scale
+    }
+  }, [step2, natural, container])
 
   return (
     <div style={{ marginBottom: 12 }}>
@@ -101,30 +138,32 @@ function SlotPreview({
         {slot.label}
         <Typography.Text type='secondary' style={{ fontSize: 12 }}>
           {' '}
-          {slot.width}×{slot.height}rpx
+          {slot.fit === 'contain'
+            ? `${slot.width}rpx 宽 · 高度自适应`
+            : `${slot.width}×${slot.height}rpx`}
         </Typography.Text>
       </Typography.Text>
       <div
         style={{
           marginTop: 4,
-          width: previewWidth,
-          height: previewHeight,
+          width: container.width,
+          height: container.height,
           overflow: 'hidden',
           position: 'relative',
           borderRadius: 6,
           background: '#111827'
         }}
       >
-        {step2 && natural ? (
+        {layout && natural ? (
           <img
             src={src}
             alt=''
             style={{
               position: 'absolute',
-              width: (natural.width / step2.width) * previewWidth,
-              height: (natural.height / step2.height) * previewHeight,
-              left: -(step2.x / step2.width) * previewWidth,
-              top: -(step2.y / step2.height) * previewHeight,
+              width: natural.width * layout.scale,
+              height: natural.height * layout.scale,
+              left: layout.left,
+              top: layout.top,
               maxWidth: 'none'
             }}
           />
@@ -133,6 +172,10 @@ function SlotPreview({
       {loses ? (
         <Typography.Text type='warning' style={{ fontSize: 11 }}>
           小程序会再裁掉 {Math.round((1 - kept) * 100)}%
+        </Typography.Text>
+      ) : letterboxed ? (
+        <Typography.Text type='secondary' style={{ fontSize: 11 }}>
+          完整显示，图片偏高会等比缩小并留深色边
         </Typography.Text>
       ) : (
         <Typography.Text type='success' style={{ fontSize: 11 }}>
@@ -144,7 +187,9 @@ function SlotPreview({
 }
 
 export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageCropModalProps) => {
-  const [slotKey, setSlotKey] = useState(slots[0]?.key ?? '')
+  // 只有 cover 展示位需要裁剪；contain 展示位（详情页横幅）本身不裁切
+  const croppable = useMemo(() => croppableSlots(slots), [slots])
+  const [slotKey, setSlotKey] = useState(croppable[0]?.key ?? '')
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
   const [area, setArea] = useState<Area | null>(null)
@@ -163,8 +208,8 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
   }, [])
 
   const activeSlot = useMemo(
-    () => slots.find((s) => s.key === slotKey) ?? slots[0],
-    [slots, slotKey]
+    () => croppable.find((s) => s.key === slotKey) ?? croppable[0],
+    [croppable, slotKey]
   )
 
   // 打开时重置状态并探测原图信息（用于判断能否 canvas 导出）
@@ -174,6 +219,7 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
     setZoom(1)
     setArea(null)
     setLoadError('')
+    setSlotKey(croppable[0]?.key ?? '')
     setLoading(true)
     loadImage(src)
       .then((img) => {
@@ -187,7 +233,7 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
         setLoadError('图片无法跨域读取，无法在浏览器内裁剪。请先点「上传图片」重新上传，再裁剪。')
         setLoading(false)
       })
-  }, [open, src])
+  }, [open, src, croppable])
 
   const onCropComplete = useCallback((_croppedArea: Area, croppedAreaPixels: Area) => {
     setArea(croppedAreaPixels)
@@ -239,7 +285,13 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
         <Button key='cancel' onClick={onCancel} icon={<CloseOutlined />}>
           取消
         </Button>,
-        <Button key='save' type='primary' loading={saving} onClick={handleSave} disabled={!!loadError}>
+        <Button
+          key='save'
+          type='primary'
+          loading={saving}
+          onClick={handleSave}
+          disabled={!!loadError || croppable.length === 0}
+        >
           裁剪并上传
         </Button>
       ]}
@@ -249,7 +301,7 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
         type='info'
         showIcon
         style={{ marginBottom: 12 }}
-        message='小程序端会按固定比例居中裁切显示图片，主体容易被切掉。在这里按展示位比例裁剪后再保存，小程序就能按你框选的区域显示。'
+        message='小程序列表页的卡片/封面会按固定比例居中裁切，主体容易被切掉，在这里按展示位比例裁剪后再保存即可。详情页横幅已改为完整显示，不需要裁剪。'
       />
       {loadError ? <Alert type='error' showIcon message={loadError} style={{ marginBottom: 12 }} /> : null}
 
@@ -286,6 +338,13 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
                 objectFit='contain'
               />
             ) : null}
+            {!loading && !loadError && !activeSlot ? (
+              <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+                <Typography.Text style={{ color: '#9ca3af' }}>
+                  该图片在小程序端完整显示，无需裁剪
+                </Typography.Text>
+              </div>
+            ) : null}
           </div>
           <div style={{ marginTop: 12 }}>
             <Typography.Text type='secondary' style={{ fontSize: 12 }}>
@@ -295,16 +354,22 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
           </div>
           <div style={{ marginTop: 8 }}>
             <Typography.Text type='secondary' style={{ fontSize: 12 }}>
-              裁剪比例（对应小程序展示位）
+              裁剪比例（对应小程序会裁切的展示位）
             </Typography.Text>
             <div style={{ marginTop: 4 }}>
-              <Radio.Group value={slotKey} onChange={(e) => setSlotKey(e.target.value)}>
-                {slots.map((slot) => (
-                  <Radio key={slot.key} value={slot.key}>
-                    {slot.label}（{slot.width}:{slot.height}）
-                  </Radio>
-                ))}
-              </Radio.Group>
+              {croppable.length > 0 ? (
+                <Radio.Group value={activeSlot?.key} onChange={(e) => setSlotKey(e.target.value)}>
+                  {croppable.map((slot) => (
+                    <Radio key={slot.key} value={slot.key}>
+                      {slot.label}（{slot.width}:{slot.height}）
+                    </Radio>
+                  ))}
+                </Radio.Group>
+              ) : (
+                <Typography.Text type='secondary' style={{ fontSize: 12 }}>
+                  无
+                </Typography.Text>
+              )}
             </div>
           </div>
         </div>
@@ -317,7 +382,7 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
             ))}
           </div>
           <Typography.Text type='secondary' style={{ fontSize: 12 }}>
-            左侧调整裁剪框，这里会实时显示各展示位的效果。未裁剪时按居中裁切显示。
+            左侧调整裁剪框，这里会实时显示各展示位的效果。卡片/封面按居中裁切显示，横幅完整显示。
           </Typography.Text>
         </div>
       </div>

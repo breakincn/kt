@@ -11,7 +11,15 @@
 
   <block wx:else>
     <view class="hero">
-      <image wx:if="{{match.visual}}" class="hero-bg" src="{{match.visual}}" mode="aspectFill" />
+      <image
+        wx:if="{{match.visual && !heroBroken}}"
+        class="hero-bg"
+        src="{{match.visual}}"
+        mode="aspectFit"
+        style="height: {{heroHeight}}rpx"
+        bindload="onHeroLoad"
+        binderror="onHeroError"
+      />
       <view wx:else class="hero-fallback">{{match.initial}}</view>
       <view class="hero-mask">
         <view class="hero-title">{{match.name}}</view>

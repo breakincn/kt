@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const format = require('../../utils/format')
+const hero = require('../../utils/hero')
 const session = require('../../utils/session')
 
 function parseIntro(raw) {
@@ -54,7 +55,10 @@ Page({
     match: null,
     introText: '',
     activities: [],
-    isStaff: false
+    isStaff: false,
+    // 横幅高度按图片原始比例自适应，初始用下限避免图片未加载时塌陷
+    heroHeight: hero.HERO_MIN_HEIGHT_RPX,
+    heroBroken: false
   },
 
   onLoad(options) {
@@ -62,6 +66,18 @@ Page({
     const s = session.getSession()
     this.setData({ isStaff: !!s && session.isTenantAdmin(s.role) })
     this.load()
+  },
+
+  onHeroLoad(event) {
+    const height = hero.heroHeightFromLoadEvent(event)
+    if (height !== null && height !== this.data.heroHeight) {
+      this.setData({ heroHeight: height })
+    }
+  },
+
+  onHeroError() {
+    // 图片加载失败时退回文字占位，不留一块空白
+    this.setData({ heroBroken: true })
   },
 
   onShow() {
@@ -103,6 +119,7 @@ Page({
         const location = match.location || {}
         this.setData({
           loading: false,
+          heroBroken: false,
           match: {
             id: match.id,
             name: match.name || '未命名赛事',

@@ -11,7 +11,15 @@
 
   <block wx:else>
     <view class="hero">
-      <image wx:if="{{season.visual}}" class="hero-bg" src="{{season.visual}}" mode="aspectFill" />
+      <image
+        wx:if="{{season.visual && !heroBroken}}"
+        class="hero-bg"
+        src="{{season.visual}}"
+        mode="aspectFit"
+        style="height: {{heroHeight}}rpx"
+        bindload="onHeroLoad"
+        binderror="onHeroError"
+      />
       <view wx:else class="hero-fallback">{{season.initial}}</view>
       <view class="hero-mask">
         <view class="hero-title">{{season.name}}</view>
