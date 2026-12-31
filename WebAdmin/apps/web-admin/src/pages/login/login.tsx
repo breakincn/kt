@@ -73,7 +73,7 @@ export const Login = () => {
       <ThemeToggle style={{ position: 'fixed', top: 16, right: 16 }} />
       <Card style={{ width: 420, maxWidth: '100%' }}>
         <div className='flex flex-col items-center mb-6'>
-          <img src={ktjwLogo} alt='logo' style={{ width: 56, height: 56, borderRadius: 16 }} />
+          <img src={ktjwLogo} alt='logo' style={{ width: 56, height: 56 }} />
           <Typography.Title level={4} style={{ marginTop: 16, marginBottom: 4 }}>
             开跳街舞赛事系统
           </Typography.Title>
