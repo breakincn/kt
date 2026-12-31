@@ -10,6 +10,13 @@ const OPEN_API_BASE = 'http://api.weixin.qq.com'
 const OPEN_API_TIMEOUT = 5000
 // 临时密钥提前 60 秒视为过期，避免上传过程中失效
 const CREDENTIAL_SAFE_MARGIN_MS = 60 * 1000
+// 各阶段硬超时：必须让服务端在 Web 后台 30 秒超时之前给出明确错误，
+// 否则容器连不上存储时请求会一直挂着，前端只能看到「无法连接后端服务」
+const STAGE_TIMEOUT_MS = {
+  metaId: 5000,
+  putObject: 15000,
+  verify: 3000
+}
 
 export type UploadImageProps = {
   buffer: Buffer
@@ -50,20 +57,43 @@ export class CosStorageService {
   public async uploadImage(props: UploadImageProps): Promise<UploadedImage> {
     const key = this.buildKey(props.folder, props.extension)
     try {
-      const metaId = await this.encodeMetaId(key)
-      await this.putObject({
-        key,
-        body: props.buffer,
-        mimeType: props.mimeType,
-        metaId
-      })
+      this.logger.log(`开始上传图片 key=${key} size=${props.buffer.length} type=${props.mimeType}`)
+      const metaId = await this.runStage('获取文件元数据', this.encodeMetaId(key), STAGE_TIMEOUT_MS.metaId)
+      await this.runStage(
+        '写入对象存储',
+        this.putObject({
+          key,
+          body: props.buffer,
+          mimeType: props.mimeType,
+          metaId
+        }),
+        STAGE_TIMEOUT_MS.putObject
+      )
       const url = `${this.publicBaseUrl}/${key}`
-      await this.verifyPublicReadable(url)
+      await this.runStage('公开链接自检', this.verifyPublicReadable(url), STAGE_TIMEOUT_MS.verify)
       return { key, url }
     } catch (error) {
       // 真实原因只进日志，接口只回业务错误码
       this.logger.error(`对象存储上传失败 key=${key}`, error instanceof Error ? error.stack : String(error))
       throw new UploadStorageFailedException()
+    }
+  }
+
+  /** 给每个阶段加硬超时并记录耗时，便于从日志定位卡在哪一步 */
+  private async runStage<T>(stage: string, promise: Promise<T>, timeoutMs: number): Promise<T> {
+    const startedAt = Date.now()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      const result = await Promise.race([
+        promise,
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error(`阶段「${stage}」超时（${timeoutMs}ms）`)), timeoutMs)
+        })
+      ])
+      this.logger.log(`上传阶段「${stage}」完成，耗时 ${Date.now() - startedAt}ms`)
+      return result
+    } finally {
+      if (timer) clearTimeout(timer)
     }
   }
 
@@ -128,8 +158,10 @@ export class CosStorageService {
     const token = raw.Token ?? raw.SecurityToken ?? raw.sessionToken
     const expiredTime = Number(raw.ExpiredTime ?? raw.expiredTime)
     if (!tmpSecretId || !tmpSecretKey || !token || !expiredTime) {
+      // 未授权时接口会返回 errcode/errmsg，这里原样带进日志便于定位（不含密钥）
       throw new Error(`/_/cos/getauth 返回异常: ${JSON.stringify(data)}`)
     }
+    this.logger.log(`已获取对象存储临时密钥，失效时间戳=${expiredTime}`)
 
     const credential: TempCredential = {
       tmpSecretId,
@@ -169,7 +201,7 @@ export class CosStorageService {
   private async verifyPublicReadable(url: string): Promise<void> {
     try {
       const response = await Axios.get(url, {
-        timeout: OPEN_API_TIMEOUT,
+        timeout: STAGE_TIMEOUT_MS.verify,
         responseType: 'stream',
         headers: { Range: 'bytes=0-0' }
       })

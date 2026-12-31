@@ -121,6 +121,9 @@ function pickMessage(data: unknown): string {
 }
 
 function fallbackMessage(status: number, error: AxiosError<unknown>): string {
+  if (status === 0 && error.code === 'ECONNABORTED') {
+    return '请求超时：服务端处理时间过长，请稍后重试'
+  }
   if (status === 0) {
     return '无法连接后端服务：请确认「后端地址」正确、云托管已开启公网访问，且服务端允许跨域'
   }
@@ -196,10 +199,11 @@ export const api = {
   /**
    * 上传图片到云托管对象存储，返回可直接访问的链接。
    * 不显式设置 Content-Type，让 axios/浏览器自动带 multipart boundary。
+   * 上传要经过「取临时密钥 → 取元数据 → 写存储 → 可读性自检」，单独放宽超时。
    */
   uploadImage(file: File) {
     const formData = new FormData()
     formData.append('file', file)
-    return request<{ url: string; key: string }>(client.post('/v1/uploads/images', formData))
+    return request<{ url: string; key: string }>(client.post('/v1/uploads/images', formData, { timeout: 60000 }))
   }
 }
