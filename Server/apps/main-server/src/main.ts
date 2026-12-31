@@ -1,6 +1,7 @@
 import { AppModule } from './app.module'
 import { ExceptionTranslatorFilter } from './shared/exception/exception-translator.filter'
 import { isRedisEnabled } from './shared/config/redis-enabled.util'
+import { Photo } from './shared/ddd/value-objects/photo.vo'
 import { RedisStreamAdapter } from './socket/adapters/redis-stream.adapter'
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common'
 import { HttpAdapterHost, NestFactory } from '@nestjs/core'
@@ -17,6 +18,9 @@ async function bootstrap() {
   app.enableShutdownHooks()
 
   const configService = app.get(ConfigService)
+
+  // 图片地址补全：Web 后台上传的历史路径要指向当前环境的对象存储域名，而不是写死的测试桶
+  Photo.webAdminHost = ((configService.get('cos.publicBaseUrl') as string) || '').replace(/\/+$/, '')
 
   // 未配置 Redis 时使用 Socket.IO 默认内存适配器（单实例够用）
   if (isRedisEnabled()) {
