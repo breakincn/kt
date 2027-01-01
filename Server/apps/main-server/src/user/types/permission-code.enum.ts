@@ -1,0 +1,31 @@
+export enum PermissionCode {
+  SEASON_READ = 'season:read',
+  SEASON_WRITE = 'season:write',
+  MATCH_READ = 'match:read',
+  MATCH_WRITE = 'match:write',
+  EVENT_READ = 'event:read',
+  EVENT_WRITE = 'event:write',
+  OFFICIAL_READ = 'official:read',
+  OFFICIAL_WRITE = 'official:write',
+  MOMENT_READ = 'moment:read',
+  MOMENT_WRITE = 'moment:write',
+  ACTIVITY_READ = 'activity:read',
+  ACTIVITY_WRITE = 'activity:write',
+  APPLICATION_READ = 'application:read',
+  APPLICATION_APPROVE = 'application:approve',
+  APPLICATION_CHECKIN = 'application:checkin',
+  FORMAT_READ = 'format:read',
+  FORMAT_WRITE = 'format:write',
+  SCHEDULE_READ = 'schedule:read',
+  SCHEDULE_WRITE = 'schedule:write',
+  SCHEDULE_GENERATE = 'schedule:generate',
+  ARENA_SCHEMA_READ = 'arena-schema:read',
+  ARENA_SCHEMA_WRITE = 'arena-schema:write',
+  BOARD_READ = 'board:read',
+  BOARD_WRITE = 'board:write',
+  GRADE_SCHEMA_READ = 'grade-schema:read',
+  GRADE_SCHEMA_WRITE = 'grade-schema:write',
+  UPLOAD_IMAGE = 'upload:image'
+}
+
+export const ALL_PERMISSION_CODES: PermissionCode[] = Object.values(PermissionCode)

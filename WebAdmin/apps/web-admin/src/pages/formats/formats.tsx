@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../../apis/client'
 import type { FormatPlan, FormatPlanSchema, GradeDimension, GradeSchema, MatchEvent, PhaseType } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { usePermission } from '../../hooks/permission/permission'
 import { errorText, gradeTypeLabel, phaseTypeLabel } from '../../utils/format'
 
 /** 服务端 PhaseSchemaFactory 目前只实现了这四种赛制 */
@@ -155,7 +156,10 @@ export const FormatsPage = () => {
   const selectedEvent = useMemo(() => events.find((event) => event.id === eventId), [events, eventId])
 
   /** 已生成场次的项目不能再改赛制 */
-  const readOnly = !!selectedEvent && selectedEvent.status !== 'new'
+  const readOnlyByStatus = !!selectedEvent && selectedEvent.status !== 'new'
+  const { can } = usePermission()
+  const canWrite = can('format:write')
+  const readOnly = readOnlyByStatus || !canWrite
 
   const openCreate = () => {
     setEditingIndex(null)
@@ -343,12 +347,20 @@ export const FormatsPage = () => {
               style={{ marginBottom: 16 }}
               message='阶段顺序与晋级人数需满足衔接规则：海选/资格赛之后可接任意阶段；循环赛、淘汰赛之后只能接淘汰赛；资格赛需逐轮减半，循环赛需 16 进 8，淘汰赛参赛人数需为 2 的幂'
             />
-            {readOnly ? (
+            {readOnlyByStatus ? (
               <Alert
                 type='warning'
                 showIcon
                 style={{ marginBottom: 16 }}
                 message='该项目已开始或已结束，不能再修改赛制'
+              />
+            ) : null}
+            {!canWrite ? (
+              <Alert
+                type='warning'
+                showIcon
+                style={{ marginBottom: 16 }}
+                message='当前账号没有赛制编排权限，仅可查看'
               />
             ) : null}
             {gradeSchemas.length === 0 ? (

@@ -27,6 +27,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../../apis/client'
 import type { Activity, Gender, InputField, MatchEvent, PaymentType, SaveActivityPayload, UploadField } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { PermissionGate } from '../../hooks/permission/permission'
 import {
   GENDER_LABELS,
   INPUT_FIELD_LABELS,
@@ -327,25 +328,29 @@ export const ActivitiesPage = () => {
       fixed: 'right',
       render: (_, record) => (
         <Space>
-          {isEditable(record) ? (
-            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-              编辑
+          <PermissionGate code='activity:write'>
+            {isEditable(record) ? (
+              <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+                编辑
+              </Button>
+            ) : (
+              <Tooltip title='报名已开始或已结束，服务端不允许再修改配置'>
+                <Typography.Text type='secondary'>不可编辑</Typography.Text>
+              </Tooltip>
+            )}
+          </PermissionGate>
+          <PermissionGate code='application:read'>
+            <Button
+              type='link'
+              size='small'
+              icon={<SolutionOutlined />}
+              onClick={() =>
+                navigate(`/applications?matchId=${encodeURIComponent(matchId || '')}&activityId=${encodeURIComponent(record.id)}`)
+              }
+            >
+              报名审批
             </Button>
-          ) : (
-            <Tooltip title='报名已开始或已结束，服务端不允许再修改配置'>
-              <Typography.Text type='secondary'>不可编辑</Typography.Text>
-            </Tooltip>
-          )}
-          <Button
-            type='link'
-            size='small'
-            icon={<SolutionOutlined />}
-            onClick={() =>
-              navigate(`/applications?matchId=${encodeURIComponent(matchId || '')}&activityId=${encodeURIComponent(record.id)}`)
-            }
-          >
-            报名审批
-          </Button>
+          </PermissionGate>
         </Space>
       )
     }
@@ -366,14 +371,16 @@ export const ActivitiesPage = () => {
             >
               刷新
             </Button>
-            <Button
-              type='primary'
-              icon={<PlusOutlined />}
-              onClick={openCreate}
-              disabled={!matchId || eventOptions.length === 0}
-            >
-              新建报名活动
-            </Button>
+            <PermissionGate code='activity:write'>
+              <Button
+                type='primary'
+                icon={<PlusOutlined />}
+                onClick={openCreate}
+                disabled={!matchId || eventOptions.length === 0}
+              >
+                新建报名活动
+              </Button>
+            </PermissionGate>
           </Space>
         }
       >

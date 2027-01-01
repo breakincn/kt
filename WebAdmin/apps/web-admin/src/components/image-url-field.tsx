@@ -3,6 +3,7 @@ import { App, Button, Form, Image, Input, Space, Typography, Upload } from 'antd
 import type { UploadProps } from 'antd'
 import { useEffect, useState } from 'react'
 import { api } from '../apis/client'
+import { PermissionGate } from '../hooks/permission/permission'
 import { ACCEPTED_IMAGE_TYPES, compressImageToLimit, formatFileSize } from '../utils/image-compress'
 import type { DisplaySlot, RecommendedSize } from './display-slots'
 import { evaluateVisualFit, slotPxLabel } from './display-slots'
@@ -176,25 +177,29 @@ export const ImageUrlField = ({ name, label, placeholder, extra, required, slots
         </div>
       ) : null}
       <Space align='center' wrap style={{ marginBottom: 16 }}>
-        <Upload
-          showUploadList={false}
-          accept={ACCEPTED_IMAGE_TYPES.join(',')}
-          beforeUpload={beforeUpload}
-          customRequest={customRequest}
-        >
-          <Button icon={<UploadOutlined />} loading={uploading}>
-            上传图片
-          </Button>
-        </Upload>
-        {slots && slots.length > 0 ? (
-          <Button
-            icon={<ScissorOutlined />}
-            disabled={!value}
-            onClick={() => setCropOpen(true)}
-            title={value ? '按小程序展示位比例裁剪' : '请先上传或填写图片链接'}
+        <PermissionGate code='upload:image'>
+          <Upload
+            showUploadList={false}
+            accept={ACCEPTED_IMAGE_TYPES.join(',')}
+            beforeUpload={beforeUpload}
+            customRequest={customRequest}
           >
-            裁剪
-          </Button>
+            <Button icon={<UploadOutlined />} loading={uploading}>
+              上传图片
+            </Button>
+          </Upload>
+        </PermissionGate>
+        {slots && slots.length > 0 ? (
+          <PermissionGate code='upload:image'>
+            <Button
+              icon={<ScissorOutlined />}
+              disabled={!value}
+              onClick={() => setCropOpen(true)}
+              title={value ? '按小程序展示位比例裁剪' : '请先上传或填写图片链接'}
+            >
+              裁剪
+            </Button>
+          </PermissionGate>
         ) : null}
         {value ? (
           <Image src={value} width={48} height={48} style={{ objectFit: 'cover', borderRadius: 8 }} />

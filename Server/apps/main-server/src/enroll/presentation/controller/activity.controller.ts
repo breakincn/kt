@@ -1,6 +1,8 @@
 import { QueryService } from '../../../query/query.service'
 import { IsPublicApi } from '../../../user/infrastructure/decorators/is-public-api.decorator'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { ActivityService } from '../../application/service/activity.service'
 import { CreateActivityBodyDTO } from '../dto/create-activity.body.dto'
@@ -20,6 +22,7 @@ export class ActivityController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.ACTIVITY_WRITE)
   @Post('/activities')
   public async create(@Body() body: CreateActivityBodyDTO, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -31,6 +34,7 @@ export class ActivityController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.ACTIVITY_WRITE)
   @Patch('/activities/:activityId')
   public async UpdateActivityService(
     @Param('activityId') activityId: string,

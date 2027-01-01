@@ -1,3 +1,4 @@
+import { RequireTenantOwner } from '../../../user/infrastructure/decorators/require-tenant-owner.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { OfficiatingAdvancementService } from '../../application/officiating-advancement.service'
@@ -11,6 +12,7 @@ import { Request as ExpressRequest } from 'express'
 @ApiTags('officiating-admin')
 @ApiBearerAuth()
 @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+@RequireTenantOwner()
 @Controller({ version: '1' })
 export class OfficiatingAdminController {
   constructor(

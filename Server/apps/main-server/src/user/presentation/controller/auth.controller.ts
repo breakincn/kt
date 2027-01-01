@@ -1,5 +1,6 @@
 import { SocketPushGateway } from '../../../socket/events/socket-push.gateway'
 import { AuthService } from '../../application/service/auth.service'
+import { AllowAnyAuthenticated } from '../../infrastructure/decorators/allow-any-authenticated.decorator'
 import { IsPublicApi } from '../../infrastructure/decorators/is-public-api.decorator'
 import { PlatformType } from '../../types/payload'
 import { UserRoleTypeEnum } from '../../types/user-role-type.enum'
@@ -50,18 +51,12 @@ export class AuthController {
   @IsPublicApi()
   @Post('sign-in')
   public async signInWithNormalPassportForTenantAdmin(@Body() dto: SignInBodyDTO) {
-    const result = await this.authService.signInWithNormalPassport({
+    return await this.authService.signInWithNormalPassport({
       account: dto.account,
       password: dto.password,
       requiredRoles: [UserRoleTypeEnum.TENANT_ADMIN, UserRoleTypeEnum.PLAYER],
       platform: PlatformType.MOBILE_APP
     })
-    return {
-      userId: result.userId,
-      role: result.role,
-      accessToken: result.accessToken,
-      tenantId: result.tenantId
-    }
   }
 
   @ApiOperation({ summary: '工作人员通过code登录' })
@@ -140,6 +135,7 @@ export class AuthController {
 
   @ApiOperation({ summary: '登出' })
   @ApiBearerAuth()
+  @AllowAnyAuthenticated()
   @Delete('sign-out')
   public async signOut(@Request() req: ExpressRequest) {
     return await this.authService.signOut(req.session)
@@ -160,6 +156,7 @@ export class AuthController {
   @ApiOperation({ summary: '获取我的账号信息' })
   @ApiBearerAuth()
   @ApiResponse({ status: 200 })
+  @AllowAnyAuthenticated()
   @Get('/account')
   public async getMyAccountInfo(@Request() req: ExpressRequest) {
     const userId = req.session.userId
@@ -169,8 +166,12 @@ export class AuthController {
       typeof passportUsername === 'string'
         ? passportUsername
         : ((passportUsername as any)?.value ?? (passportUsername as any)?._value ?? '')
+    const permissionInfo = await this.authService.getPermissionInfo(userId, req.session.role)
     return {
-      username
+      username,
+      isOwner: permissionInfo.isOwner,
+      subRole: permissionInfo.subRole,
+      permissions: permissionInfo.permissions
     }
   }
 
@@ -178,6 +179,7 @@ export class AuthController {
   @ApiOperation({ summary: '修改登录名' })
   @ApiBearerAuth()
   @ApiResponse({ status: 200 })
+  @AllowAnyAuthenticated()
   @Patch('/account/username')
   public async changeUsername(@Body() dto: ChangeUsernameBodyDTO, @Request() req: ExpressRequest) {
     const userId = req.session.userId
@@ -188,6 +190,7 @@ export class AuthController {
   @ApiOperation({ summary: '修改密码' })
   @ApiBearerAuth()
   @ApiResponse({ status: 200 })
+  @AllowAnyAuthenticated()
   @Patch('/account/password')
   public async changePassword(@Body() dto: ChangePasswordBodyDTO, @Request() req: ExpressRequest) {
     const userId = req.session.userId

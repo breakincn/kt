@@ -6,6 +6,7 @@ import { api } from '../../apis/client'
 import type { Moment } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { MatchSelect } from '../../components/match-select'
+import { PermissionGate } from '../../hooks/permission/permission'
 import { errorText, formatDateTime } from '../../utils/format'
 
 const PAGE_SIZE = 12
@@ -156,22 +157,24 @@ export const MomentsPage = () => {
       width: 160,
       fixed: 'right',
       render: (_, record) => (
-        <Space>
-          <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openDescription(record)}>
-            描述
-          </Button>
-          <Popconfirm
-            title='删除该瞬间'
-            okText='删除'
-            okButtonProps={{ danger: true }}
-            cancelText='取消'
-            onConfirm={() => onDelete(record)}
-          >
-            <Button type='link' size='small' danger icon={<DeleteOutlined />}>
-              删除
+        <PermissionGate code='moment:write'>
+          <Space>
+            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openDescription(record)}>
+              描述
             </Button>
-          </Popconfirm>
-        </Space>
+            <Popconfirm
+              title='删除该瞬间'
+              okText='删除'
+              okButtonProps={{ danger: true }}
+              cancelText='取消'
+              onConfirm={() => onDelete(record)}
+            >
+              <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          </Space>
+        </PermissionGate>
       )
     }
   ]
@@ -191,9 +194,11 @@ export const MomentsPage = () => {
             >
               刷新
             </Button>
-            <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
-              添加瞬间
-            </Button>
+            <PermissionGate code='moment:write'>
+              <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
+                添加瞬间
+              </Button>
+            </PermissionGate>
           </Space>
         }
       >

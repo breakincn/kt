@@ -2,7 +2,7 @@ import { Factory } from '../../../shared/ddd/factory/factory'
 import { BusinessValidator } from '../../../shared/ddd/validator/business-validator'
 import { DateTimeSpan } from '../../../shared/ddd/value-objects/date-time-span.vo'
 import ID from '../../../shared/ddd/value-objects/identifier.vo'
-import { Location } from '../../../shared/ddd/value-objects/location.vo'
+import { Location, LocationInput } from '../../../shared/ddd/value-objects/location.vo'
 import { Photo } from '../../../shared/ddd/value-objects/photo.vo'
 import { Text } from '../../../shared/ddd/value-objects/text.vo'
 import { NoPermissionToAccessResourceException } from '../../../shared/exception/exceptions'
@@ -29,7 +29,7 @@ export class MatchFactory {
     competitionStartFrom: Date
     competitionEndAt: Date
     status: MatchStatusEnum
-    location: { coordinate: { latitude: number; longitude: number } | null; address: string } | null
+    location: LocationInput | null
     seasonId: string | null
     tenantId: string
   }) {
@@ -39,9 +39,7 @@ export class MatchFactory {
       visual: props.visualUrlOrPath ? new Photo(props.visualUrlOrPath) : null,
       competitionDate: new DateTimeSpan(props.competitionStartFrom, props.competitionEndAt),
       status: new MatchStatus(props.status),
-      location: props.location
-        ? new Location(props.location.coordinate ? props.location.coordinate : null, props.location.address)
-        : null,
+      location: props.location ? new Location(props.location.coordinate, props.location.address, props.location) : null,
       seasonId: props.seasonId ? new ID(props.seasonId) : null,
       tenantId: new ID(props.tenantId)
     })
@@ -56,10 +54,7 @@ export class MatchFactory {
       visualUrlOrPath: string | null
       competitionStartFrom: Date
       competitionEndAt: Date
-      location: {
-        coordinate: { latitude: number; longitude: number } | null
-        address: string
-      } | null
+      location: LocationInput | null
     }
   ) {
     const season = await this.seasonRepo.getSeasonByIdAndTenantId(seasonId, tenantId)
@@ -85,10 +80,7 @@ export class MatchFactory {
       visualUrlOrPath: string | null
       competitionStartFrom: Date
       competitionEndAt: Date
-      location: {
-        coordinate: { latitude: number; longitude: number } | null
-        address: string
-      } | null
+      location: LocationInput | null
     }
   ) {
     const newMatch = MatchFactory.create({

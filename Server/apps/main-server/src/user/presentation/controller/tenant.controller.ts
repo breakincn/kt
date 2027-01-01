@@ -1,4 +1,6 @@
 import { TenantService } from '../../application/service/tenant.service'
+import { AllowAnyAuthenticated } from '../../infrastructure/decorators/allow-any-authenticated.decorator'
+import { RequireTenantOwner } from '../../infrastructure/decorators/require-tenant-owner.decorator'
 import { RequireUserRoles } from '../../infrastructure/decorators/require-roles.decorator'
 import { UserRoleTypeEnum } from '../../types/user-role-type.enum'
 import { ChangeAvatarOfTenantBodyDTO } from '../dto/change-avatar-of-tenant.body.dto'
@@ -16,6 +18,7 @@ export class TenantController {
   @ApiOperation({ summary: 'get my tenant' })
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
+  @AllowAnyAuthenticated()
   @Get('/tenant')
   public async getTenant(@Request() req: ExpressRequest) {
     const tenant = await this.tenantService.getTenantById(req.session.tenantId!)
@@ -32,6 +35,7 @@ export class TenantController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequireTenantOwner()
   @Patch('/tenant/name')
   public async changeName(@Body() dto: ChangeNameOfTenantBodyDTO, @Request() req: ExpressRequest) {
     await this.tenantService.changeName(req.session.tenantId!, dto.name)
@@ -42,6 +46,7 @@ export class TenantController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequireTenantOwner()
   @Patch('/tenant/phone')
   public async changePhone(
     @Body() dto: ChangePhoneOfTenantBodyDTO,
@@ -55,6 +60,7 @@ export class TenantController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequireTenantOwner()
   @Patch('/tenant/avatar')
   public async changeAvatar(
     @Body() dto: ChangeAvatarOfTenantBodyDTO,

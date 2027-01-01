@@ -1,4 +1,6 @@
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { ArenaService } from '../../application/service/arena.service'
 import { BoardBodyDTO } from '../dto/board.body.dto'
@@ -15,6 +17,7 @@ export class BoardController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.BOARD_WRITE)
   @Post('/matches/:matchId/boards')
   public async addBoard(
     @Param('matchId') matchId: string,
@@ -30,6 +33,7 @@ export class BoardController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.BOARD_WRITE)
   @Patch('/matches/:matchId/boards/:boardId')
   public async updateBoard(
     @Param('matchId') matchId: string,
@@ -46,6 +50,7 @@ export class BoardController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.BOARD_WRITE)
   @Delete('/matches/:matchId/boards/:boardId')
   public async deleteBoard(
     @Param('matchId') matchId: string,
@@ -65,6 +70,7 @@ export class BoardController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.BOARD_WRITE)
   @Post('/matches/:matchId/boards/:boardId')
   public async deleteBoardLegacy(
     @Param('matchId') matchId: string,
@@ -80,6 +86,7 @@ export class BoardController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.BOARD_READ)
   @Get('/matches/:matchId/boards')
   public async getBoards(@Param('matchId') matchId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!

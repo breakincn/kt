@@ -2,7 +2,9 @@ import { QueryService } from '../../../query/query.service'
 import { getPaginateFromQueryObj } from '../../../shared/paginate/get-paginate-from-query-obj.util'
 import { PaginateReqDTO } from '../../../shared/paginate/paginate.req.dto'
 import { IsPublicApi } from '../../../user/infrastructure/decorators/is-public-api.decorator'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { MomentService } from '../../application/service/moment.service'
 import { CreateMomentsBodyDTO } from '../dto/create-moments.body.dto'
@@ -46,6 +48,7 @@ export class MomentController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.MOMENT_WRITE)
   @Post('/matches/:matchId/moments')
   public async createMoments(
     @Param('matchId') matchId: string,
@@ -61,6 +64,7 @@ export class MomentController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.MOMENT_WRITE)
   @Delete('/moments')
   public async deleteMoments(@Body() deleteMomentsReqDto: DeleteMomentsBodyDTO, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -72,6 +76,7 @@ export class MomentController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.MOMENT_WRITE)
   @Patch('/moments/:momentId')
   public async changeDescription(
     @Param('momentId') momentId: string,

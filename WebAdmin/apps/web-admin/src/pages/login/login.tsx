@@ -27,7 +27,7 @@ export const Login = () => {
   const [messageApi, contextHolder] = message.useMessage()
 
   useEffect(() => {
-    if (user) navigate('/seasons', { replace: true })
+    if (user) navigate('/', { replace: true })
   }, [user, navigate])
 
   const onFinish = async (values: LoginFormValues) => {
@@ -55,11 +55,14 @@ export const Login = () => {
           role: result.role,
           accessToken: result.accessToken,
           tenantId: result.tenantId ?? null,
-          account: values.account.trim()
+          account: values.account.trim(),
+          isOwner: result.isOwner ?? false,
+          subRole: result.subRole ?? null,
+          permissions: result.permissions ?? []
         }
       })
       messageApi.success('登录成功')
-      navigate('/seasons', { replace: true })
+      navigate('/', { replace: true })
     } catch (err) {
       setErrorText(err instanceof Error && err.message ? err.message : '登录失败，请稍后重试')
     } finally {

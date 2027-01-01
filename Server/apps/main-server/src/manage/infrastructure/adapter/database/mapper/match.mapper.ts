@@ -38,7 +38,16 @@ export class MatchMapper {
                   longitude: match.location.coordinate.longitude
                 }
               : null,
-            address: match.location.address.content
+            address: match.location.address.content,
+            // 未使用结构化地址的旧记录不落这几个键，保持原 JSON 结构
+            ...(match.location.region
+              ? {
+                  province: match.location.region.province,
+                  city: match.location.region.city,
+                  district: match.location.region.district,
+                  detail: match.location.region.detail
+                }
+              : {})
           }
         : null,
       tenantId: match.tenantId.value,

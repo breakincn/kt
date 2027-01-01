@@ -1,5 +1,7 @@
 import { QueryService } from '../../../query/query.service'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { ApplicationService } from '../../application/service/application.service'
 import { SubmitApplicationBodyDTO } from '../dto/submit-application.body.dto'
@@ -56,6 +58,7 @@ export class ApplicationController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.APPLICATION_READ)
   @Get('/activities/:activityId/applications')
   public async getApplications(@Param('activityId') activityId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -67,6 +70,7 @@ export class ApplicationController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.APPLICATION_READ)
   @Get('/applications/:applicationId')
   public async getApplication(@Param('applicationId') applicationId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -78,6 +82,7 @@ export class ApplicationController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.APPLICATION_APPROVE)
   @Post('/applications/:applicationId/approve')
   public async approveApplication(@Param('applicationId') applicationId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -89,6 +94,7 @@ export class ApplicationController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.APPLICATION_APPROVE)
   @Post('/applications/:applicationId/reject')
   public async rejectApplication(@Param('applicationId') applicationId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -100,6 +106,7 @@ export class ApplicationController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN, UserRoleTypeEnum.CHECK_IN)
+  @RequirePermissions(PermissionCode.APPLICATION_CHECKIN)
   @Post('/applications/:applicationId/check-in')
   public async checkIn(@Param('applicationId') applicationId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!

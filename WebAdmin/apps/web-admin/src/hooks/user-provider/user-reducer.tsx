@@ -6,6 +6,9 @@ type Payload = {
   accessToken: string
   tenantId?: string | null
   account?: string
+  isOwner?: boolean
+  subRole?: string | null
+  permissions?: string[]
 }
 
 export type State = Payload | undefined | null

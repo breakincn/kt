@@ -6,6 +6,14 @@ export function formatDateTime(value?: string | null): string {
   return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm') : String(value)
 }
 
+/** 整点（分钟为 0）时只显示到小时，否则显示到分钟：2027-01-01 09 / 2027-01-01 09:30（秒不参与判断与展示） */
+export function formatDateTimeBrief(value?: string | null): string {
+  if (!value) return ''
+  const parsed = dayjs(value)
+  if (!parsed.isValid()) return String(value)
+  return parsed.format(parsed.minute() === 0 ? 'YYYY-MM-DD HH' : 'YYYY-MM-DD HH:mm')
+}
+
 const MATCH_STATUS_LABELS: Record<string, string> = {
   new: '未开始',
   running: '进行中',
@@ -46,6 +54,54 @@ export const ROLE_LABELS: Record<string, string> = {
   judge: '裁判',
   headJudge: '裁判长',
   chair: '主评审'
+}
+
+export const SUB_ROLE_LABELS: Record<string, string> = {
+  eventOps: '赛事运营',
+  enrollOps: '报名管理',
+  scheduleOps: '赛程编排',
+  viewer: '只读'
+}
+
+export const SUB_ROLE_DESCRIPTIONS: Record<string, string> = {
+  eventOps: '赛季、赛事、赛事项目、赛事官员、赛事瞬间可增删改',
+  enrollOps: '报名活动可增删改，报名申请可审批与签到',
+  scheduleOps: '赛制、赛程、舞台方案、屏幕、评分标准可增删改，可生成场次',
+  viewer: '除报名申请外的全部内容只读'
+}
+
+export const PERMISSION_LABELS: Record<string, string> = {
+  'season:read': '查看赛季',
+  'season:write': '编辑赛季',
+  'match:read': '查看赛事',
+  'match:write': '编辑赛事',
+  'event:read': '查看赛事项目',
+  'event:write': '编辑赛事项目',
+  'official:read': '查看赛事官员',
+  'official:write': '编辑赛事官员',
+  'moment:read': '查看赛事瞬间',
+  'moment:write': '编辑赛事瞬间',
+  'activity:read': '查看报名活动',
+  'activity:write': '编辑报名活动',
+  'application:read': '查看报名申请',
+  'application:approve': '审批报名申请',
+  'application:checkin': '报名签到',
+  'format:read': '查看赛制',
+  'format:write': '编辑赛制',
+  'schedule:read': '查看赛程',
+  'schedule:write': '编辑赛程',
+  'schedule:generate': '生成场次',
+  'arena-schema:read': '查看舞台方案',
+  'arena-schema:write': '编辑舞台方案',
+  'board:read': '查看屏幕',
+  'board:write': '编辑屏幕',
+  'grade-schema:read': '查看评分标准',
+  'grade-schema:write': '编辑评分标准',
+  'upload:image': '上传图片'
+}
+
+export function permissionLabel(code: string): string {
+  return PERMISSION_LABELS[code] || code
 }
 
 /* ------------------------------ 赛事项目 ------------------------------ */

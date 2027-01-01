@@ -1,5 +1,7 @@
 import { QueryService } from '../../../query/query.service'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { ArenaSchemaService } from '../../application/service/arena-schema.service'
 import { ArenaSchemaBodyDTO } from '../dto/arena-schema.body.dto'
@@ -19,6 +21,7 @@ export class ArenaSchemaController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.ARENA_SCHEMA_WRITE)
   @Post('/matches/:matchId/arena-schemas')
   public async addArenaSchema(
     @Param('matchId') matchId: string,
@@ -34,6 +37,7 @@ export class ArenaSchemaController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.ARENA_SCHEMA_WRITE)
   @Patch('/matches/:matchId/arena-schemas/:arenaSchemaId')
   public async updateArenaSchema(
     @Param('matchId') matchId: string,
@@ -50,6 +54,7 @@ export class ArenaSchemaController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.ARENA_SCHEMA_WRITE)
   @Delete('/matches/:matchId/arena-schemas/:arenaSchemaId')
   public async deleteArenaSchema(
     @Param('matchId') matchId: string,
@@ -65,8 +70,11 @@ export class ArenaSchemaController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.ARENA_SCHEMA_READ)
   @Get('/matches/:matchId/arena-schemas')
-  public async getArenaSchemas(@Param('matchId') matchId: string) {
+  public async getArenaSchemas(@Param('matchId') matchId: string, @Request() req: ExpressRequest) {
+    // 旧实现只按 matchId 查，任意租户都能读到别人的舞台方案
+    await this.arenaSchemaService.assertMatchOfTenant(req.session.tenantId!, matchId)
     return await this.queryService.getArenaSchemasByMatchId(matchId)
   }
 }

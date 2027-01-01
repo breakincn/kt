@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../apis/client'
 import type { Board } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { PermissionGate } from '../../hooks/permission/permission'
 import { errorText } from '../../utils/format'
 
 type BoardFormValues = { name: string }
@@ -111,23 +112,25 @@ export const BoardsPage = () => {
       width: 160,
       fixed: 'right',
       render: (_, record) => (
-        <Space>
-          <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-            改名
-          </Button>
-          <Popconfirm
-            title='删除该屏幕'
-            description='删除后该屏幕将无法再投屏展示赛程与比分，确定继续？'
-            okText='删除'
-            okButtonProps={{ danger: true }}
-            cancelText='取消'
-            onConfirm={() => onDelete(record)}
-          >
-            <Button type='link' size='small' danger icon={<DeleteOutlined />}>
-              删除
+        <PermissionGate code='board:write'>
+          <Space>
+            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+              改名
             </Button>
-          </Popconfirm>
-        </Space>
+            <Popconfirm
+              title='删除该屏幕'
+              description='删除后该屏幕将无法再投屏展示赛程与比分，确定继续？'
+              okText='删除'
+              okButtonProps={{ danger: true }}
+              cancelText='取消'
+              onConfirm={() => onDelete(record)}
+            >
+              <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          </Space>
+        </PermissionGate>
       )
     }
   ]
@@ -147,9 +150,11 @@ export const BoardsPage = () => {
             >
               刷新
             </Button>
-            <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
-              添加屏幕
-            </Button>
+            <PermissionGate code='board:write'>
+              <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
+                添加屏幕
+              </Button>
+            </PermissionGate>
           </Space>
         }
       >

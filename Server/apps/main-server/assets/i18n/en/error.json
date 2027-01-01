@@ -1,6 +1,7 @@
 {
   "AUTHENTICATED_FAILED": "username or password is incorrect",
   "UNAUTHORIZED": "you have no permission to access",
+  "NO_PERMISSION_TO_ACCESS_RESOURCE": "the current account has no permission for this operation",
   "NO_WECHAT_USER_FOUND": "no wechat user found",
   "WECHAT_USER_DUP": "wechat user already exists",
   "REFRESH_TOKEN_INVALID": "refresh token is invalid",

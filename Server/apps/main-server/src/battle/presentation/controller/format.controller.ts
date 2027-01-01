@@ -1,4 +1,6 @@
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { FormatService } from '../../application/service/format.service'
 import { CreateFormatBodyDTO } from '../dto/create-format.body.dto'
@@ -15,6 +17,7 @@ export class FormatController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.FORMAT_WRITE)
   @Post('/events/:eventId/formats')
   public async createFormat(
     @Param('eventId') eventId: string,
@@ -31,6 +34,7 @@ export class FormatController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.FORMAT_READ)
   @Get('/events/:eventId/formats')
   public async getFormat(@Param('eventId') eventId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!

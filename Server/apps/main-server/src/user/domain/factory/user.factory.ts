@@ -27,6 +27,7 @@ export class UserFactory {
     role: string
     tenantId: string | null
     isBlocked: boolean
+    isTenantOwner?: boolean
   }) {
     const newUser = new User({
       id: props.id ? new ID(props.id) : ID.generate(),
@@ -34,7 +35,8 @@ export class UserFactory {
       avatar: props.avatarUrlOrPath ? new Avatar(props.avatarUrlOrPath) : null,
       role: new UserRole(props.role),
       tenantId: props.tenantId ? new ID(props.tenantId) : null,
-      isBlocked: props.isBlocked
+      isBlocked: props.isBlocked,
+      isTenantOwner: props.isTenantOwner ?? false
     })
     return newUser
   }
@@ -58,7 +60,21 @@ export class UserFactory {
       avatarUrlOrPath: null,
       role: UserRoleTypeEnum.TENANT_ADMIN,
       tenantId: tenant.id.value,
-      isBlocked: false
+      isBlocked: false,
+      isTenantOwner: true
+    })
+    return await new UserBuilder(newUser).build()
+  }
+
+  async createTenantSubAccount(props: { nickname: string; tenantId: string }) {
+    const newUser = UserFactory.create({
+      id: null,
+      nickname: props.nickname,
+      avatarUrlOrPath: null,
+      role: UserRoleTypeEnum.TENANT_ADMIN,
+      tenantId: props.tenantId,
+      isBlocked: false,
+      isTenantOwner: false
     })
     return await new UserBuilder(newUser).build()
   }

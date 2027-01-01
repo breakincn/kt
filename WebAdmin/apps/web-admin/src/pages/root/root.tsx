@@ -1,5 +1,5 @@
 import { LogoutOutlined } from '@ant-design/icons'
-import { DefaultFooter, ProLayout, ProSettings } from '@ant-design/pro-components'
+import { DefaultFooter, MenuDataItem, ProLayout, ProSettings } from '@ant-design/pro-components'
 import { Dropdown, message } from 'antd'
 import { useContext, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -9,10 +9,11 @@ import bgLayer3 from '../../assets/background-layer-3.png'
 import ktjwLogo from '../../assets/ktjw-logo.png'
 import defaultAvatar from '../../assets/default-avatar.jpeg'
 import { ThemeToggle } from '../../components/theme-toggle'
+import { usePermission } from '../../hooks/permission/permission'
 import { UserContext } from '../../hooks/user-provider/user-provider'
 import { useThemeMode } from '../../theme/theme-provider'
 import { ROLE_LABELS } from '../../utils/format'
-import defaultProps from './defaultProps'
+import defaultProps, { MenuRoute } from './defaultProps'
 import './root.css'
 
 // 背景装饰图是浅色插画，仅在浅色模式下展示，避免深色模式下出现亮块
@@ -56,7 +57,21 @@ export const Root = () => {
   const [pathname, setPathname] = useState(location.pathname)
 
   const { user, dispatch } = useContext(UserContext)
+  const { can, isOwner } = usePermission()
   const navigate = useNavigate()
+
+  const filterRoutes = (routes: MenuRoute[]): MenuRoute[] =>
+    routes
+      .map((route) => {
+        if (route.ownerOnly && !isOwner) return null
+        if (route.access && !can(route.access)) return null
+        if (route.routes) {
+          const children = filterRoutes(route.routes)
+          return children.length ? { ...route, routes: children } : null
+        }
+        return route
+      })
+      .filter((route): route is MenuRoute => route !== null)
 
   useEffect(() => {
     setPathname(location.pathname)
@@ -71,7 +86,7 @@ export const Root = () => {
           {...settings}
           navTheme={isDark ? 'realDark' : 'light'}
           siderWidth={260}
-          siderMenuType='group'
+          siderMenuType='sub'
           logo={ktjwLogo}
           style={{ height: '100vh', minHeight: '800px' }}
           actionsRender={() => [<ThemeToggle key='theme-toggle' />]}
@@ -104,7 +119,10 @@ export const Root = () => {
           }}
           bgLayoutImgList={isDark ? [] : BG_LAYOUT_IMAGES}
           location={{ pathname }}
-          menu={{ collapsedShowGroupTitle: true }}
+          // 点击子项时保留其它已展开的父项，不自动收起
+          menu={{ autoClose: false }}
+          // MenuDataItem 把 routes 声明为 undefined，但运行时 transformRoute 同时支持 routes 与 children
+          menuDataRender={() => filterRoutes(defaultProps.route.routes) as unknown as MenuDataItem[]}
           menuItemRender={(item, dom) => (
             <div
               onClick={() => {

@@ -3,7 +3,9 @@ import {
   UploadFileTooLargeException,
   UploadFileTypeUnsupportedException
 } from '../../../shared/exception/exceptions'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { CosStorageService } from '../../application/service/cos-storage.service'
 import { Controller, Post, Request, UploadedFile, UseInterceptors } from '@nestjs/common'
@@ -41,6 +43,7 @@ export class UploadController {
     }
   })
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.UPLOAD_IMAGE)
   @Post('/uploads/images')
   @UseInterceptors(
     FileInterceptor('file', {

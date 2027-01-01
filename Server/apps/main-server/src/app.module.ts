@@ -1,3 +1,4 @@
+import { AuditModule } from './audit/audit.module'
 import { BattleModule } from './battle/battle.module'
 import { BullBoardAuthMiddleware } from './data/auth.middleware'
 import { DataModule } from './data/data.module'
@@ -35,7 +36,7 @@ import { join, resolve } from 'path'
 
 const redisEnabled = isRedisEnabled()
 
-const businessModules: any[] = [QueryModule, UserModule, ManageModule, EnrollModule, BattleModule, OfficiatingModule, UploadModule]
+const businessModules: any[] = [QueryModule, UserModule, ManageModule, EnrollModule, BattleModule, OfficiatingModule, UploadModule, AuditModule]
 // 运动员 Excel 导入依赖 BullMQ（Redis），内存模式下不挂载
 if (redisEnabled) businessModules.push(DataModule)
 

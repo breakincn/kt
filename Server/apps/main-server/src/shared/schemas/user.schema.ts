@@ -1,6 +1,7 @@
 import { PlatformType } from '../../user/types/payload'
+import { SubRoleTypeEnum } from '../../user/types/sub-role-type.enum'
 import { UserRoleTypeEnum } from '../../user/types/user-role-type.enum'
-import { boolean, mysqlEnum, mysqlTable, timestamp, unique, varchar } from 'drizzle-orm/mysql-core'
+import { boolean, index, mysqlEnum, mysqlTable, timestamp, unique, varchar } from 'drizzle-orm/mysql-core'
 
 export const tenants = mysqlTable('tenants', {
   id: varchar('id', { length: 40 }).primaryKey(),
@@ -26,12 +27,38 @@ export const users = mysqlTable('users', {
   ]).notNull(),
   avatarPath: varchar('avatarPath', { length: 255 }),
   isBlocked: boolean('isBlocked').notNull().default(false),
+  isTenantOwner: boolean('isTenantOwner').notNull().default(false),
   tenantId: varchar('tenantId', { length: 40 }).references(() => tenants.id, {
     onDelete: 'cascade'
   }),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow().onUpdateNow()
 })
+
+export const tenantSubAccounts = mysqlTable(
+  'tenant_sub_accounts',
+  {
+    userId: varchar('userId', { length: 40 })
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tenantId: varchar('tenantId', { length: 40 })
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    subRole: mysqlEnum('subRole', [
+      SubRoleTypeEnum.EVENT_OPS,
+      SubRoleTypeEnum.ENROLL_OPS,
+      SubRoleTypeEnum.SCHEDULE_OPS,
+      SubRoleTypeEnum.VIEWER
+    ]).notNull(),
+    status: mysqlEnum('status', ['active', 'disabled']).notNull().default('active'),
+    createdByUserId: varchar('createdByUserId', { length: 40 }).notNull(),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+    updatedAt: timestamp('updatedAt').notNull().defaultNow().onUpdateNow()
+  },
+  (t) => ({
+    idxSubAccountsTenantStatus: index('idx_sub_accounts_tenant_status').on(t.tenantId, t.status)
+  })
+)
 
 export const normalPassports = mysqlTable('normal_passports', {
   username: varchar('username', { length: 255 }).notNull().unique(),

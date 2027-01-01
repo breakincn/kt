@@ -1,6 +1,6 @@
 import { DateTimeSpan } from '../../../shared/ddd/value-objects/date-time-span.vo'
 import ID from '../../../shared/ddd/value-objects/identifier.vo'
-import { Location } from '../../../shared/ddd/value-objects/location.vo'
+import { Location, LocationInput } from '../../../shared/ddd/value-objects/location.vo'
 import { Photo } from '../../../shared/ddd/value-objects/photo.vo'
 import { Text } from '../../../shared/ddd/value-objects/text.vo'
 import { MatchNoFoundException, NoPermissionToAccessResourceException } from '../../../shared/exception/exceptions'
@@ -9,6 +9,7 @@ import { IntroductionFactory } from '../../domain/factory/introduction.factory'
 import { MatchFactory } from '../../domain/factory/match.factory'
 import { IntroductionRepo } from '../../domain/port/introduction.repo'
 import { MatchRepo } from '../../domain/port/match.repo'
+import { SeasonRepo } from '../../domain/port/season.repo'
 import { IntroductionTypeEnum } from '../../types/introduction-type.enum'
 import { BadRequestException, Inject, Injectable } from '@nestjs/common'
 import { EventPublisher } from '@nestjs/cqrs'
@@ -17,6 +18,7 @@ import { EventPublisher } from '@nestjs/cqrs'
 export class MatchService {
   constructor(
     @Inject(MatchRepo) private readonly matchRepo: MatchRepo,
+    @Inject(SeasonRepo) private readonly seasonRepo: SeasonRepo,
     @Inject(IntroductionRepo) private readonly introductionRepo: IntroductionRepo,
     private readonly introductionFactory: IntroductionFactory,
     private readonly matchFactory: MatchFactory,
@@ -30,10 +32,7 @@ export class MatchService {
       visual: string | null
       competitionStartFrom: Date
       competitionEndAt: Date
-      location: {
-        coordinate: { latitude: number; longitude: number } | null
-        address: string
-      } | null
+      location: LocationInput | null
     }
   ) {
     const newMatch = await this.matchFactory.createIndependentMatch(tenantId, {
@@ -56,10 +55,7 @@ export class MatchService {
       visual: string | null
       competitionStartFrom: Date
       competitionEndAt: Date
-      location: {
-        coordinate: { latitude: number; longitude: number } | null
-        address: string
-      } | null
+      location: LocationInput | null
     }
   ) {
     const newMatch = await this.matchFactory.createSubordinateMatch(tenantId, seasonId, {
@@ -97,21 +93,23 @@ export class MatchService {
       visual: string | null
       competitionStartFrom: Date
       competitionEndAt: Date
-      location: {
-        coordinate: { latitude: number; longitude: number } | null
-        address: string
-      } | null
+      location: LocationInput | null
       seasonId: string | null
     }
   ) {
     const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
     if (!match) throw new MatchNoFoundException()
+    // 旧实现直接写入 seasonId，可把赛事挂到别的租户的赛季下
+    if (props.seasonId) {
+      const season = await this.seasonRepo.getSeasonByIdAndTenantId(props.seasonId, tenantId)
+      if (!season) throw new NoPermissionToAccessResourceException()
+    }
     try {
       if (match.isFinished()) throw new Error('Cannot change finished match.')
       match.seasonId = props.seasonId ? new ID(props.seasonId) : null
       match.name = new Text(props.name)
       match.visual = props.visual ? new Photo(props.visual) : null
-      match.location = props.location ? new Location(props.location.coordinate, props.location.address) : null
+      match.location = props.location ? new Location(props.location.coordinate, props.location.address, props.location) : null
       match.competitionDate = new DateTimeSpan(props.competitionStartFrom, props.competitionEndAt)
     } catch (error) {
       // 领域层用普通 Error 表达「赛事已开始/已结束不可改」，直接冒泡会变成 500

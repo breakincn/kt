@@ -1,5 +1,7 @@
 import { QueryService } from '../../../query/query.service'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { GradeSchemaService } from '../../application/service/grade-schema.service'
 import { GradeSchemaBodyDTO } from '../dto/grade-schema.body.dto'
@@ -19,6 +21,7 @@ export class GradeSchemaController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.GRADE_SCHEMA_WRITE)
   @Post('/grade-schemas')
   public async createGradeSchema(@Body() body: GradeSchemaBodyDTO, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -30,6 +33,7 @@ export class GradeSchemaController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.GRADE_SCHEMA_WRITE)
   @Post('/grade-schemas/:gradeSchemaId')
   public async updateGradeSchema(
     @Param('gradeSchemaId') gradeSchemaId: string,
@@ -45,6 +49,7 @@ export class GradeSchemaController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.GRADE_SCHEMA_WRITE)
   @Delete('/grade-schemas/:gradeSchemaId')
   public async deleteGradeSchema(@Param('gradeSchemaId') gradeSchemaId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -56,6 +61,7 @@ export class GradeSchemaController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.GRADE_SCHEMA_READ)
   @Get('/grade-schemas')
   public async getGradeSchemaList(@Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!

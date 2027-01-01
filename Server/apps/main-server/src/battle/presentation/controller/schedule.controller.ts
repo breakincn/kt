@@ -1,4 +1,6 @@
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { MatchScheduleService } from '../../application/service/schedule.service'
 import { CreateScheduleBodyDTO } from '../dto/create-schedule.body.dto'
@@ -15,6 +17,7 @@ export class ScheduleController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.SCHEDULE_WRITE)
   @Post('/matches/:matchId/schedules')
   public async createSchedule(
     @Param('matchId') matchId: string,
@@ -31,6 +34,7 @@ export class ScheduleController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.SCHEDULE_READ)
   @Get('/matches/:matchId/available-sections')
   public async getAvailableSections(@Param('matchId') matchId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -42,6 +46,7 @@ export class ScheduleController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.SCHEDULE_READ)
   @Get('/matches/:matchId/schedules')
   public async getSchedule(@Param('matchId') matchId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -53,6 +58,7 @@ export class ScheduleController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.SCHEDULE_GENERATE)
   @Post('/matches/:matchId/schedules/units/:unitId/generate')
   public async generateUnitBattles(
     @Param('matchId') matchId: string,

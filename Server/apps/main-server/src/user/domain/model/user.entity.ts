@@ -12,6 +12,7 @@ export class User extends AggregateRoot {
   private _role: UserRole
   private _tenantId: ID | null
   private _isBlocked: boolean
+  private _isTenantOwner: boolean
 
   constructor(props: {
     id: ID
@@ -20,6 +21,7 @@ export class User extends AggregateRoot {
     role: UserRole
     tenantId: ID | null
     isBlocked: boolean
+    isTenantOwner: boolean
   }) {
     super()
     this._id = props.id
@@ -28,6 +30,7 @@ export class User extends AggregateRoot {
     this._role = props.role
     this._tenantId = props.tenantId
     this._isBlocked = props.isBlocked
+    this._isTenantOwner = props.isTenantOwner
   }
 
   get id() {
@@ -52,6 +55,10 @@ export class User extends AggregateRoot {
 
   get isBlocked() {
     return this._isBlocked
+  }
+
+  get isTenantOwner() {
+    return this._isTenantOwner
   }
 
   public setNickname(nickname: Nickname | null) {

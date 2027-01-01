@@ -31,6 +31,7 @@ import {
   officiatingTasks
 } from './officiating.schema'
 import { activities, applications, cards } from './enroll.schema'
+import { auditLogs } from './audit.schema'
 import {
   athletes,
   events,
@@ -42,7 +43,15 @@ import {
   teamMembers,
   teams
 } from './management.schema'
-import { codePassports, normalPassports, refreshTokens, tenants, users, wechatPassports } from './user.schema'
+import {
+  codePassports,
+  normalPassports,
+  refreshTokens,
+  tenantSubAccounts,
+  tenants,
+  users,
+  wechatPassports
+} from './user.schema'
 import { TransactionalAdapterKysely } from '@nestjs-cls/transactional-adapter-kysely'
 import { Kyselify } from 'drizzle-orm/kysely'
 
@@ -54,6 +63,8 @@ export interface DATABASE {
   code_passports: Kyselify<typeof codePassports>
   wechat_passports: Kyselify<typeof wechatPassports>
   refresh_tokens: Kyselify<typeof refreshTokens>
+  tenant_sub_accounts: Kyselify<typeof tenantSubAccounts>
+  audit_logs: Kyselify<typeof auditLogs>
   // management
   seasons: Kyselify<typeof seasons>
   matches: Kyselify<typeof matches>

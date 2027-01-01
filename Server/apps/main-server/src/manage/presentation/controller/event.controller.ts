@@ -1,5 +1,7 @@
 import { QueryService } from '../../../query/query.service'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { EventService } from '../../application/service/event.service'
 import {
@@ -43,6 +45,7 @@ export class EventController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.EVENT_WRITE)
   @Post('/matches/:matchId/events')
   public async createEvent(
     @Param('matchId') matchId: string,
@@ -59,6 +62,7 @@ export class EventController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.EVENT_WRITE)
   @Put('/events/:eventId')
   public async updateEvent(
     @Param('eventId') eventId: string,
@@ -79,6 +83,7 @@ export class EventController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.EVENT_WRITE)
   @Patch('/events/:eventId/name')
   public async changeName(
     @Param('eventId') eventId: string,
@@ -94,6 +99,7 @@ export class EventController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.EVENT_WRITE)
   @Patch('/events/:eventId/type')
   public async changeType(
     @Param('eventId') eventId: string,
@@ -109,6 +115,7 @@ export class EventController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.EVENT_WRITE)
   @Patch('/events/:eventId/style')
   public async changeStyle(
     @Param('eventId') eventId: string,
@@ -124,6 +131,7 @@ export class EventController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.EVENT_WRITE)
   @Patch('/events/:eventId/bib-no-spec')
   public async changeBibNoSpec(
     @Param('eventId') eventId: string,
@@ -139,6 +147,7 @@ export class EventController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.EVENT_WRITE)
   @Delete('/events/:eventId')
   public async deleteEvent(@Param('eventId') eventId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -154,6 +163,7 @@ export class EventController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.EVENT_WRITE)
   @Patch('/events/:eventId')
   public async deleteEventLegacy(@Param('eventId') eventId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!

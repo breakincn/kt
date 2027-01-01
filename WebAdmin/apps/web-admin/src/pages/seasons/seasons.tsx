@@ -22,7 +22,8 @@ import { api } from '../../apis/client'
 import type { CreateSeasonPayload, Season } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { SEASON_VISUAL_RECOMMENDED, SEASON_VISUAL_SLOTS } from '../../components/display-slots'
-import { errorText, formatDateTime } from '../../utils/format'
+import { PermissionGate } from '../../hooks/permission/permission'
+import { errorText, formatDateTime, formatDateTimeBrief } from '../../utils/format'
 
 const PAGE_SIZE = 20
 
@@ -115,8 +116,9 @@ export const SeasonsPage = () => {
         name: values.name.trim(),
         logo: values.logo?.trim() || null,
         visual: values.visual?.trim() || null,
-        startFrom: values.startFrom.format('YYYY-MM-DDTHH:mm:ss'),
-        endAt: values.endAt.format('YYYY-MM-DDTHH:mm:ss')
+        // 日期选择器只到分钟，秒统一归零，避免出现 09:00:36 这类脏数据
+        startFrom: values.startFrom.second(0).format('YYYY-MM-DDTHH:mm:ss'),
+        endAt: values.endAt.second(0).format('YYYY-MM-DDTHH:mm:ss')
       }
       if (editing) {
         await api.updateSeason(editing.id, payload)
@@ -214,12 +216,14 @@ export const SeasonsPage = () => {
     {
       title: '赛季时间',
       key: 'seasonDate',
-      width: 200,
+      width: 320,
       render: (_, record) => {
-        const start = formatDateTime(record.startFrom)
-        const end = formatDateTime(record.endAt)
+        const start = formatDateTimeBrief(record.startFrom)
+        const end = formatDateTimeBrief(record.endAt)
         if (!start && !end) return <Typography.Text type='secondary'>—</Typography.Text>
-        return <Typography.Text>{[start, end].filter(Boolean).join(' ~ ')}</Typography.Text>
+        return (
+          <Typography.Text style={{ whiteSpace: 'nowrap' }}>{[start, end].filter(Boolean).join(' ~ ')}</Typography.Text>
+        )
       }
     },
     {
@@ -235,28 +239,30 @@ export const SeasonsPage = () => {
       width: 220,
       fixed: 'right',
       render: (_, record) => (
-        <Space>
-          <Tooltip title='修改名称、时间、Logo 与宣传图'>
-            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-              编辑
+        <PermissionGate code='season:write'>
+          <Space>
+            <Tooltip title='修改名称、时间、Logo 与宣传图'>
+              <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+                编辑
+              </Button>
+            </Tooltip>
+            <Button type='link' size='small' icon={<FileTextOutlined />} onClick={() => openIntroduction(record)}>
+              介绍
             </Button>
-          </Tooltip>
-          <Button type='link' size='small' icon={<FileTextOutlined />} onClick={() => openIntroduction(record)}>
-            介绍
-          </Button>
-          <Popconfirm
-            title='删除该赛季'
-            description='赛季下的所有赛事、项目、报名与赛程都会一并删除，且不可恢复，确定继续？'
-            okText='删除'
-            okButtonProps={{ danger: true }}
-            cancelText='取消'
-            onConfirm={() => onDelete(record)}
-          >
-            <Button type='link' size='small' danger icon={<DeleteOutlined />}>
-              删除
-            </Button>
-          </Popconfirm>
-        </Space>
+            <Popconfirm
+              title='删除该赛季'
+              description='赛季下的所有赛事、项目、报名与赛程都会一并删除，且不可恢复，确定继续？'
+              okText='删除'
+              okButtonProps={{ danger: true }}
+              cancelText='取消'
+              onConfirm={() => onDelete(record)}
+            >
+              <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          </Space>
+        </PermissionGate>
       )
     }
   ]
@@ -270,9 +276,11 @@ export const SeasonsPage = () => {
             <Button icon={<ReloadOutlined />} onClick={() => load(page)} loading={loading}>
               刷新
             </Button>
-            <Button type='primary' icon={<PlusOutlined />} onClick={openCreate}>
-              新建赛季
-            </Button>
+            <PermissionGate code='season:write'>
+              <Button type='primary' icon={<PlusOutlined />} onClick={openCreate}>
+                新建赛季
+              </Button>
+            </PermissionGate>
           </Space>
         }
       >

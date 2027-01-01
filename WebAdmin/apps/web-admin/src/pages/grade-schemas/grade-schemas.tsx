@@ -4,6 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../apis/client'
 import type { GradeSchema, GradeType, SaveGradeSchemaPayload } from '../../apis/client'
+import { PermissionGate } from '../../hooks/permission/permission'
 import { GRADE_TYPE_LABELS, errorText, gradeTypeLabel } from '../../utils/format'
 
 const MAX_DIMENSIONS = 5
@@ -151,23 +152,25 @@ export const GradeSchemasPage = () => {
       width: 160,
       fixed: 'right',
       render: (_, record) => (
-        <Space>
-          <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-            编辑
-          </Button>
-          <Popconfirm
-            title='删除该评分标准'
-            description='已被赛制引用的评分标准删除后，相关赛制的评分配置会失效，确定继续？'
-            okText='删除'
-            okButtonProps={{ danger: true }}
-            cancelText='取消'
-            onConfirm={() => onDelete(record)}
-          >
-            <Button type='link' size='small' danger icon={<DeleteOutlined />}>
-              删除
+        <PermissionGate code='grade-schema:write'>
+          <Space>
+            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+              编辑
             </Button>
-          </Popconfirm>
-        </Space>
+            <Popconfirm
+              title='删除该评分标准'
+              description='已被赛制引用的评分标准删除后，相关赛制的评分配置会失效，确定继续？'
+              okText='删除'
+              okButtonProps={{ danger: true }}
+              cancelText='取消'
+              onConfirm={() => onDelete(record)}
+            >
+              <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          </Space>
+        </PermissionGate>
       )
     }
   ]
@@ -181,9 +184,11 @@ export const GradeSchemasPage = () => {
             <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>
               刷新
             </Button>
-            <Button type='primary' icon={<PlusOutlined />} onClick={openCreate}>
-              新建评分标准
-            </Button>
+            <PermissionGate code='grade-schema:write'>
+              <Button type='primary' icon={<PlusOutlined />} onClick={openCreate}>
+                新建评分标准
+              </Button>
+            </PermissionGate>
           </Space>
         }
       >

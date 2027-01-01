@@ -36,6 +36,11 @@ export class ArenaSchemaService {
     await this.arenaSchemaRepo.delete(arenaSchema)
   }
 
+  public async assertMatchOfTenant(tenantId: string, matchId: string) {
+    const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
+    if (!match) throw new NoPermissionToAccessResourceException()
+  }
+
   /** 旧实现把 matchId 当 tenantId 传，越权校验形同虚设；这里按租户 + 赛事双重校验 */
   private async getOwnedArenaSchema(tenantId: string, matchId: string, arenaSchemaId: string) {
     const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)

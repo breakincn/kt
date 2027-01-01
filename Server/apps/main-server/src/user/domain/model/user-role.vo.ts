@@ -18,6 +18,10 @@ export class UserRole extends ValueObject {
         super()
         this._name = UserRoleTypeEnum.HEAD_JUDGE
         break
+      case UserRoleTypeEnum.CHAIR:
+        super()
+        this._name = UserRoleTypeEnum.CHAIR
+        break
       case UserRoleTypeEnum.PLAYER:
         super()
         this._name = UserRoleTypeEnum.PLAYER

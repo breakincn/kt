@@ -15,7 +15,8 @@ export class UserMapper {
       avatarUrlOrPath: po.avatarPath,
       role: po.role,
       tenantId: po.tenantId,
-      isBlocked: po.isBlocked
+      isBlocked: po.isBlocked,
+      isTenantOwner: po.isTenantOwner
     })
   }
 
@@ -26,7 +27,8 @@ export class UserMapper {
       avatarPath: user.avatar?.path ?? null,
       nickname: user.nickname?.value ?? null,
       tenantId: user.tenantId?.value ?? null,
-      isBlocked: user.isBlocked
+      isBlocked: user.isBlocked,
+      isTenantOwner: user.isTenantOwner
     }
   }
 }

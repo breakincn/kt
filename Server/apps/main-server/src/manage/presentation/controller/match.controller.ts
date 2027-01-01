@@ -1,6 +1,8 @@
 import { QueryService } from '../../../query/query.service'
 import { getPaginateFromQueryObj } from '../../../shared/paginate/get-paginate-from-query-obj.util'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { MatchService } from '../../application/service/match.service'
 import { CreateMatchBodyDTO } from '../dto/create-match.body.dto'
@@ -23,9 +25,10 @@ export class MatchController {
   @ApiResponse({ status: 200 })
   @IsPublicApi()
   @Get('/matches')
-  public async getMatches(@Query() options: FilterMatchOptionsBodyDTO) {
+  public async getMatches(@Query() options: FilterMatchOptionsBodyDTO, @Request() req: ExpressRequest) {
     const queryObject = {
-      tenantId: options.tenantId,
+      // 登录用户只能看到自己租户的赛事；匿名与选手（无租户）保持原有按参数过滤的行为
+      tenantId: req.session?.tenantId ?? options.tenantId,
       seasonId: options.seasonId,
       nameLike: options.name,
       startFrom: options.startFrom,
@@ -61,6 +64,7 @@ export class MatchController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.MATCH_WRITE)
   @Post('/matches/:matchId/introduction')
   public async createIntroduction(
     @Param('matchId') matchId: string,
@@ -76,6 +80,7 @@ export class MatchController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.MATCH_WRITE)
   @Post('/matches')
   public async createMatch(@Body() dto: CreateMatchBodyDTO, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -98,6 +103,7 @@ export class MatchController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.MATCH_WRITE)
   @Put('/matches/:matchId')
   public async updateMatch(
     @Param('matchId') matchId: string,
@@ -121,6 +127,7 @@ export class MatchController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.MATCH_WRITE)
   @Delete('/matches/:matchId')
   public async deleteMatch(@Param('matchId') matchId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!

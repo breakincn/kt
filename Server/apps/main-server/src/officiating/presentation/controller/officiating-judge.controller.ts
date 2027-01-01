@@ -1,3 +1,4 @@
+import { AllowAnyAuthenticated } from '../../../user/infrastructure/decorators/allow-any-authenticated.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { OfficiatingRankingService } from '../../application/officiating-ranking.service'
@@ -22,6 +23,7 @@ export class OfficiatingJudgeController {
     UserRoleTypeEnum.CHAIR,
     UserRoleTypeEnum.TENANT_ADMIN
   )
+  @AllowAnyAuthenticated()
   @Get('/officiating/me')
   me(@Request() req: ExpressRequest) {
     return {

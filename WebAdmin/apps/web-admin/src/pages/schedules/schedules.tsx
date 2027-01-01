@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../apis/client'
 import type { ArenaSchemaItem, AvailableSectionsOfEvent, SaveSchedulePlan } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { PermissionGate, usePermission } from '../../hooks/permission/permission'
 import { errorText, phaseAliasLabel, phaseTypeLabel, runningStatusLabel } from '../../utils/format'
 
 const ISO_FORMAT = 'YYYY-MM-DDTHH:mm:ss'
@@ -159,7 +160,10 @@ export const SchedulesPage = () => {
   )
 
   /** 只要有单元已生成场次，服务端就拒绝整份赛程修改 */
-  const readOnly = units.some((unit) => unit.status !== 'new')
+  const readOnlyByStatus = units.some((unit) => unit.status !== 'new')
+  const { can } = usePermission()
+  const canWrite = can('schedule:write')
+  const readOnly = readOnlyByStatus || !canWrite
 
   /** 已经被占用的阶段不允许重复编排 */
   const usedKeys = useMemo(() => {
@@ -337,12 +341,20 @@ export const SchedulesPage = () => {
               style={{ marginBottom: 16 }}
               message='可编排的阶段来自各项目的赛制；同一单元内的阶段必须是同一赛制类型且来自不同项目，海选单元 cypher 合计不超过 4、其它不超过 2，单元 cypher 合计不能超过所选舞台方案的裁判组数'
             />
-            {readOnly ? (
+            {readOnlyByStatus ? (
               <Alert
                 type='warning'
                 showIcon
                 style={{ marginBottom: 16 }}
                 message='已有单元生成场次，服务端不允许再修改赛程；如需调整请先在执裁端或数据库中回退该单元'
+              />
+            ) : null}
+            {!canWrite ? (
+              <Alert
+                type='warning'
+                showIcon
+                style={{ marginBottom: 16 }}
+                message='当前账号没有赛程编排权限，仅可查看'
               />
             ) : null}
             {sectionOptions.length === 0 ? (
@@ -493,22 +505,24 @@ export const SchedulesPage = () => {
                       )}
                       {unit.id ? (
                         <Space>
-                          <Popconfirm
-                            title='为该单元生成场次'
-                            description='生成后该单元进入进行中，整份赛程将不能再修改，确定继续？'
-                            okText='生成'
-                            cancelText='取消'
-                            onConfirm={() => onGenerate(unit)}
-                          >
-                            <Button
-                              icon={<ThunderboltOutlined />}
-                              size='small'
-                              loading={generatingId === unit.id}
-                              disabled={unit.sections.length === 0 || !unit.arenaSchemaName}
+                          <PermissionGate code='schedule:generate'>
+                            <Popconfirm
+                              title='为该单元生成场次'
+                              description='生成后该单元进入进行中，整份赛程将不能再修改，确定继续？'
+                              okText='生成'
+                              cancelText='取消'
+                              onConfirm={() => onGenerate(unit)}
                             >
-                              生成场次
-                            </Button>
-                          </Popconfirm>
+                              <Button
+                                icon={<ThunderboltOutlined />}
+                                size='small'
+                                loading={generatingId === unit.id}
+                                disabled={unit.sections.length === 0 || !unit.arenaSchemaName}
+                              >
+                                生成场次
+                              </Button>
+                            </Popconfirm>
+                          </PermissionGate>
                           <Typography.Text type='secondary'>
                             {unit.sections.length === 0
                               ? '请先编排阶段并保存'

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../apis/client'
 import type { ArenaSchemaItem, Official } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { PermissionGate } from '../../hooks/permission/permission'
 import { errorText, officialTypeLabel } from '../../utils/format'
 
 /** 只有裁判类官员可以进裁判组 */
@@ -177,23 +178,25 @@ export const ArenaSchemasPage = () => {
       width: 160,
       fixed: 'right',
       render: (_, record) => (
-        <Space>
-          <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-            编辑
-          </Button>
-          <Popconfirm
-            title='删除该舞台方案'
-            description='已被赛程单元引用的方案删除后，需要重新为这些单元选择方案，确定继续？'
-            okText='删除'
-            okButtonProps={{ danger: true }}
-            cancelText='取消'
-            onConfirm={() => onDelete(record)}
-          >
-            <Button type='link' size='small' danger icon={<DeleteOutlined />}>
-              删除
+        <PermissionGate code='arena-schema:write'>
+          <Space>
+            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+              编辑
             </Button>
-          </Popconfirm>
-        </Space>
+            <Popconfirm
+              title='删除该舞台方案'
+              description='已被赛程单元引用的方案删除后，需要重新为这些单元选择方案，确定继续？'
+              okText='删除'
+              okButtonProps={{ danger: true }}
+              cancelText='取消'
+              onConfirm={() => onDelete(record)}
+            >
+              <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          </Space>
+        </PermissionGate>
       )
     }
   ]
@@ -213,9 +216,11 @@ export const ArenaSchemasPage = () => {
             >
               刷新
             </Button>
-            <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
-              新建方案
-            </Button>
+            <PermissionGate code='arena-schema:write'>
+              <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
+                新建方案
+              </Button>
+            </PermissionGate>
           </Space>
         }
       >

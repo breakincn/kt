@@ -1,0 +1,95 @@
+import { PermissionCode } from './permission-code.enum'
+import { SubRoleTypeEnum } from './sub-role-type.enum'
+
+const {
+  SEASON_READ,
+  SEASON_WRITE,
+  MATCH_READ,
+  MATCH_WRITE,
+  EVENT_READ,
+  EVENT_WRITE,
+  OFFICIAL_READ,
+  OFFICIAL_WRITE,
+  MOMENT_READ,
+  MOMENT_WRITE,
+  ACTIVITY_READ,
+  ACTIVITY_WRITE,
+  APPLICATION_READ,
+  APPLICATION_APPROVE,
+  APPLICATION_CHECKIN,
+  FORMAT_READ,
+  FORMAT_WRITE,
+  SCHEDULE_READ,
+  SCHEDULE_WRITE,
+  SCHEDULE_GENERATE,
+  ARENA_SCHEMA_READ,
+  ARENA_SCHEMA_WRITE,
+  BOARD_READ,
+  BOARD_WRITE,
+  GRADE_SCHEMA_READ,
+  GRADE_SCHEMA_WRITE,
+  UPLOAD_IMAGE
+} = PermissionCode
+
+export const SUB_ROLE_PERMISSIONS: Record<SubRoleTypeEnum, PermissionCode[]> = {
+  // 赛事运营：赛季/赛事/项目/官员/瞬间可写，报名活动只读
+  [SubRoleTypeEnum.EVENT_OPS]: [
+    SEASON_READ,
+    SEASON_WRITE,
+    MATCH_READ,
+    MATCH_WRITE,
+    EVENT_READ,
+    EVENT_WRITE,
+    OFFICIAL_READ,
+    OFFICIAL_WRITE,
+    MOMENT_READ,
+    MOMENT_WRITE,
+    ACTIVITY_READ,
+    UPLOAD_IMAGE
+  ],
+  // 报名管理：报名活动与审批可写，其余只读
+  [SubRoleTypeEnum.ENROLL_OPS]: [
+    SEASON_READ,
+    MATCH_READ,
+    EVENT_READ,
+    OFFICIAL_READ,
+    ACTIVITY_READ,
+    ACTIVITY_WRITE,
+    APPLICATION_READ,
+    APPLICATION_APPROVE,
+    APPLICATION_CHECKIN
+  ],
+  // 赛程编排：赛制/赛程/舞台方案/屏幕/评分标准可写，其余只读
+  [SubRoleTypeEnum.SCHEDULE_OPS]: [
+    SEASON_READ,
+    MATCH_READ,
+    EVENT_READ,
+    OFFICIAL_READ,
+    FORMAT_READ,
+    FORMAT_WRITE,
+    SCHEDULE_READ,
+    SCHEDULE_WRITE,
+    SCHEDULE_GENERATE,
+    ARENA_SCHEMA_READ,
+    ARENA_SCHEMA_WRITE,
+    BOARD_READ,
+    BOARD_WRITE,
+    GRADE_SCHEMA_READ,
+    GRADE_SCHEMA_WRITE,
+    UPLOAD_IMAGE
+  ],
+  // 只读：除报名申请外的全部读权限（报名申请含身份证与保险单照片）
+  [SubRoleTypeEnum.VIEWER]: [
+    SEASON_READ,
+    MATCH_READ,
+    EVENT_READ,
+    OFFICIAL_READ,
+    MOMENT_READ,
+    ACTIVITY_READ,
+    FORMAT_READ,
+    SCHEDULE_READ,
+    ARENA_SCHEMA_READ,
+    BOARD_READ,
+    GRADE_SCHEMA_READ
+  ]
+}

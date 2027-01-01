@@ -36,6 +36,11 @@ export const matches = mysqlTable('matches', {
   location: json('location').$type<{
     coordinate: { latitude: number; longitude: number } | null
     address: string
+    // 结构化地址（新增，旧数据无这些键）：省 / 市 / 区县 / 详细地址
+    province?: string | null
+    city?: string | null
+    district?: string | null
+    detail?: string | null
   }>(),
   name: varchar('name', { length: 255 }).notNull(),
   status: mysqlEnum('status', [MatchStatusEnum.NEW, MatchStatusEnum.RUNNING, MatchStatusEnum.FINISHED])

@@ -20,13 +20,14 @@ export class AuthGuard implements CanActivate {
     jwtService: JwtService,
     reflector: Reflector,
     sessionCache: SessionCache
-    // i18n: I18nService
+    // i18n: I18nService,
+    // logger: Logger
   ) {
     this.jwtService = jwtService
     this.reflector = reflector
-    // this.logger = new Logger(AuthGuard.name)
     this.sessionCache = sessionCache
     // this.i18n = i18n
+    // this.logger = logger
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -34,12 +35,21 @@ export class AuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass()
     ])
+    const request = context.switchToHttp().getRequest<ExpressRequest>()
+    const token = this.extractTokenFromHeader(request)
+
     if (isPublic) {
+      // 公开接口仍允许匿名访问；带合法令牌时填充 session，供按登录租户过滤数据
+      if (token) {
+        try {
+          await this.attachSession(request, token)
+        } catch {
+          // 令牌失效不影响公开接口的匿名行为
+        }
+      }
       return true
     }
 
-    const request = context.switchToHttp().getRequest<ExpressRequest>()
-    const token = this.extractTokenFromHeader(request)
     if (!token) {
       throw new BusinessException({
         code: BusinessErrorcode.ACCESS_TOKEN_NOT_FOUND_IN_REQUEST_HEADER,
@@ -48,19 +58,7 @@ export class AuthGuard implements CanActivate {
       })
     }
     try {
-      const payload = await this.jwtService.verifyAsync<Session>(token)
-      const sessionKey = this.sessionCache.generateKeyFrom(payload)
-      const isKeyExists = await this.sessionCache.exists(sessionKey)
-      const storedToken = await this.sessionCache.get(sessionKey)
-      if (!isKeyExists || storedToken !== token) {
-        throw new BusinessException({
-          code: BusinessErrorcode.ACCESS_TOKEN_NOT_FOUND_IN_CACHE,
-          messageKey: 'error.UNAUTHORIZED',
-          statusCode: HttpStatus.FORBIDDEN
-        })
-      }
-      await this.sessionCache.expire(sessionKey)
-      request.session = payload
+      await this.attachSession(request, token)
     } catch (error: any) {
       throw new BusinessException({
         code: BusinessErrorcode.ACCESS_TOKEN_PARSE_FAILED,
@@ -70,6 +68,23 @@ export class AuthGuard implements CanActivate {
     }
     return true
   }
+
+  private async attachSession(request: ExpressRequest, token: string): Promise<void> {
+    const payload = await this.jwtService.verifyAsync<Session>(token)
+    const sessionKey = this.sessionCache.generateKeyFrom(payload)
+    const isKeyExists = await this.sessionCache.exists(sessionKey)
+    const storedToken = await this.sessionCache.get(sessionKey)
+    if (!isKeyExists || storedToken !== token) {
+      throw new BusinessException({
+        code: BusinessErrorcode.ACCESS_TOKEN_NOT_FOUND_IN_CACHE,
+        messageKey: 'error.UNAUTHORIZED',
+        statusCode: HttpStatus.FORBIDDEN
+      })
+    }
+    await this.sessionCache.expire(sessionKey)
+    request.session = payload
+  }
+
   private extractTokenFromHeader(request: ExpressRequest): string | undefined {
     const [type, token] = request.headers.authorization?.split(' ') ?? []
     return type === 'Bearer' ? token : undefined

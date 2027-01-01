@@ -1,5 +1,6 @@
 import { getPaginateFromQueryObj } from '../../../shared/paginate/get-paginate-from-query-obj.util'
 import { UserService } from '../../application/service/user.service'
+import { AllowAnyAuthenticated } from '../../infrastructure/decorators/allow-any-authenticated.decorator'
 import { RequireUserRoles } from '../../infrastructure/decorators/require-roles.decorator'
 import { UserRoleTypeEnum } from '../../types/user-role-type.enum'
 import { CreateTenantAdminBodyDTO } from '../dto/create-tenant-admin.body.dto'
@@ -62,6 +63,7 @@ export class UsersController {
   @ApiResponse({ status: 200, description: '' })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.PLAYER, UserRoleTypeEnum.TENANT_ADMIN)
+  @AllowAnyAuthenticated()
   @Get('/user')
   public async getMyUserInfo(@Request() req: ExpressRequest) {
     const userId = req.session.userId

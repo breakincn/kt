@@ -175,6 +175,15 @@ export class LoginService {
     await this.normalPassportRepo.save(passport)
   }
 
+  public async resetPassword(userId: string, newPassword: string) {
+    const passport = await this.normalPassportRepo.getPassportByUserId(userId)
+    if (!passport) {
+      throw new Error('passport not found')
+    }
+    passport.setPassword(HashedPassword.fromPlainPassword(newPassword))
+    await this.normalPassportRepo.save(passport)
+  }
+
   private checkUserRoles(user: User, requiredRoles: UserRoleTypeEnum[]) {
     if (!user.isRoleMatch(requiredRoles)) {
       throw new BusinessException({

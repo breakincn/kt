@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../apis/client'
 import type { BibNoSpec, DanceStyle, EventType, MatchEvent, SaveEventPayload } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { PermissionGate } from '../../hooks/permission/permission'
 import {
   DANCE_STYLE_LABELS,
   EVENT_TYPE_LABELS,
@@ -216,29 +217,31 @@ export const EventsPage = () => {
       render: (_, record) => {
         const editable = !record.status || record.status === 'new'
         return (
-          <Space>
-            {editable ? (
-              <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-                编辑
-              </Button>
-            ) : (
-              <Tooltip title='项目已开始或已结束，类型、舞种与号码牌规则不能再改'>
-                <Typography.Text type='secondary'>不可编辑</Typography.Text>
-              </Tooltip>
-            )}
-            <Popconfirm
-              title='删除该项目'
-              description='项目下的报名、赛制与场次会一并删除，确定继续？'
-              okText='删除'
-              okButtonProps={{ danger: true }}
-              cancelText='取消'
-              onConfirm={() => onDelete(record)}
-            >
-              <Button type='link' size='small' danger icon={<DeleteOutlined />}>
-                删除
-              </Button>
-            </Popconfirm>
-          </Space>
+          <PermissionGate code='event:write'>
+            <Space>
+              {editable ? (
+                <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+                  编辑
+                </Button>
+              ) : (
+                <Tooltip title='项目已开始或已结束，类型、舞种与号码牌规则不能再改'>
+                  <Typography.Text type='secondary'>不可编辑</Typography.Text>
+                </Tooltip>
+              )}
+              <Popconfirm
+                title='删除该项目'
+                description='项目下的报名、赛制与场次会一并删除，确定继续？'
+                okText='删除'
+                okButtonProps={{ danger: true }}
+                cancelText='取消'
+                onConfirm={() => onDelete(record)}
+              >
+                <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+                  删除
+                </Button>
+              </Popconfirm>
+            </Space>
+          </PermissionGate>
         )
       }
     }
@@ -259,9 +262,11 @@ export const EventsPage = () => {
             >
               刷新
             </Button>
-            <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
-              新建项目
-            </Button>
+            <PermissionGate code='event:write'>
+              <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
+                新建项目
+              </Button>
+            </PermissionGate>
           </Space>
         }
       >

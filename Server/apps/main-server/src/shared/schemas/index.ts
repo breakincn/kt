@@ -1,3 +1,4 @@
+export * from './audit.schema'
 export * from './battle.schema'
 export * from './enroll.schema'
 export * from './management.schema'

@@ -21,6 +21,7 @@ import { api } from '../../apis/client'
 import type { Official, OfficialFunctionType, SaveOfficialPayload } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { MatchSelect } from '../../components/match-select'
+import { PermissionGate } from '../../hooks/permission/permission'
 import { OFFICIAL_TYPE_LABELS, errorText, officialTypeLabel } from '../../utils/format'
 
 type OfficialFormValues = {
@@ -218,26 +219,28 @@ export const OfficialsPage = () => {
       width: 220,
       fixed: 'right',
       render: (_, record) => (
-        <Space>
-          <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-            编辑
-          </Button>
-          <Button type='link' size='small' icon={<FileTextOutlined />} onClick={() => openIntroduction(record)}>
-            介绍
-          </Button>
-          <Popconfirm
-            title='删除该官员'
-            description='删除后其账号将无法登录执裁端，确定继续？'
-            okText='删除'
-            okButtonProps={{ danger: true }}
-            cancelText='取消'
-            onConfirm={() => onDelete(record)}
-          >
-            <Button type='link' size='small' danger icon={<DeleteOutlined />}>
-              删除
+        <PermissionGate code='official:write'>
+          <Space>
+            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+              编辑
             </Button>
-          </Popconfirm>
-        </Space>
+            <Button type='link' size='small' icon={<FileTextOutlined />} onClick={() => openIntroduction(record)}>
+              介绍
+            </Button>
+            <Popconfirm
+              title='删除该官员'
+              description='删除后其账号将无法登录执裁端，确定继续？'
+              okText='删除'
+              okButtonProps={{ danger: true }}
+              cancelText='取消'
+              onConfirm={() => onDelete(record)}
+            >
+              <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          </Space>
+        </PermissionGate>
       )
     }
   ]
@@ -257,9 +260,11 @@ export const OfficialsPage = () => {
             >
               刷新
             </Button>
-            <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
-              添加官员
-            </Button>
+            <PermissionGate code='official:write'>
+              <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>
+                添加官员
+              </Button>
+            </PermissionGate>
           </Space>
         }
       >

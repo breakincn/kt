@@ -1,7 +1,9 @@
 import { QueryService } from '../../../query/query.service'
 import { getPaginateFromQueryObj } from '../../../shared/paginate/get-paginate-from-query-obj.util'
 import { IsPublicApi } from '../../../user/infrastructure/decorators/is-public-api.decorator'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { SeasonService } from '../../application/service/season.service'
 import { CreateSeasonBodyDTO } from '../dto/create-season.body.dto'
@@ -23,8 +25,9 @@ export class SeasonController {
   @ApiResponse({ status: 200 })
   @IsPublicApi()
   @Get('/seasons')
-  public async getSeasons(@Query() options: FilterSeasonOptionsQueryDTO) {
-    const query = { nameLike: options.name, tenantId: options.tenantId }
+  public async getSeasons(@Query() options: FilterSeasonOptionsQueryDTO, @Request() req: ExpressRequest) {
+    // 登录用户只能看到自己租户的赛季；匿名与选手（无租户）保持原有按参数过滤的行为
+    const query = { nameLike: options.name, tenantId: req.session?.tenantId ?? options.tenantId }
     const paginate = getPaginateFromQueryObj(options)
     const result = await this.queryService.getSeasons(query, paginate)
     return result
@@ -62,6 +65,7 @@ export class SeasonController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.SEASON_WRITE)
   @Post('/seasons/:seasonId/introduction')
   public async createIntroduction(
     @Body() body: UpdateIntroductionBodyDTO,
@@ -78,6 +82,7 @@ export class SeasonController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.SEASON_WRITE)
   @Post('/seasons')
   public async createSeason(@Body() dto: CreateSeasonBodyDTO, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
@@ -92,6 +97,7 @@ export class SeasonController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.SEASON_WRITE)
   @Put('/seasons/:seasonId')
   public async updateSeason(
     @Param('seasonId') seasonId: string,
@@ -110,6 +116,7 @@ export class SeasonController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.SEASON_WRITE)
   @Delete('/seasons/:seasonId')
   public async deleteSeason(@Param('seasonId') seasonId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!

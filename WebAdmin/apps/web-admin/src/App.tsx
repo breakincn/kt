@@ -1,12 +1,16 @@
-import { App as AntdApp, ConfigProvider, theme } from 'antd'
+import { App as AntdApp, ConfigProvider, Result, theme } from 'antd'
 import type { ThemeConfig } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
-import { useContext } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Navigate, RouterProvider, createHashRouter } from 'react-router-dom'
+import { api } from './apis/client'
+import { usePermission } from './hooks/permission/permission'
 import { UserContext, UserProvider } from './hooks/user-provider/user-provider'
+import { AccountsPage } from './pages/accounts/accounts'
 import { ActivitiesPage } from './pages/activities/activities'
 import { ApplicationsPage } from './pages/applications/applications'
 import { ArenaSchemasPage } from './pages/arena-schemas/arena-schemas'
+import { AuditLogsPage } from './pages/audit-logs/audit-logs'
 import { BoardsPage } from './pages/boards/boards'
 import { EventsPage } from './pages/events/events'
 import { FormatsPage } from './pages/formats/formats'
@@ -20,6 +24,32 @@ import { SchedulesPage } from './pages/schedules/schedules'
 import { SeasonsPage } from './pages/seasons/seasons'
 import { ThemeProvider, useThemeMode } from './theme/theme-provider'
 
+const NoAccess = () => (
+  <Result status='403' title='没有可访问的页面' subTitle='请联系主账号为该账号分配子角色权限' />
+)
+
+function RouteGuard({
+  code,
+  ownerOnly,
+  children
+}: {
+  code?: string
+  ownerOnly?: boolean
+  children: JSX.Element
+}) {
+  const { can, isOwner, firstAllowedPath } = usePermission()
+  const allowed = ownerOnly ? isOwner : code ? can(code) : true
+  if (allowed) return children
+  const fallback = firstAllowedPath()
+  return fallback ? <Navigate to={fallback} replace /> : <NoAccess />
+}
+
+function HomeRedirect() {
+  const { firstAllowedPath } = usePermission()
+  const fallback = firstAllowedPath()
+  return fallback ? <Navigate to={fallback} replace /> : <NoAccess />
+}
+
 // 用 hash 路由，静态托管在任意子路径下都能正常跳转
 const router = createHashRouter([
   {
@@ -32,59 +62,123 @@ const router = createHashRouter([
     children: [
       {
         index: true,
-        element: <Navigate to='/seasons' replace />
+        element: <HomeRedirect />
       },
       {
         path: 'seasons',
-        element: <SeasonsPage />
+        element: (
+          <RouteGuard code='season:read'>
+            <SeasonsPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'matches',
-        element: <MatchesPage />
+        element: (
+          <RouteGuard code='match:read'>
+            <MatchesPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'events',
-        element: <EventsPage />
+        element: (
+          <RouteGuard code='event:read'>
+            <EventsPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'officials',
-        element: <OfficialsPage />
+        element: (
+          <RouteGuard code='official:read'>
+            <OfficialsPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'moments',
-        element: <MomentsPage />
+        element: (
+          <RouteGuard code='moment:read'>
+            <MomentsPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'activities',
-        element: <ActivitiesPage />
+        element: (
+          <RouteGuard code='activity:read'>
+            <ActivitiesPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'applications',
-        element: <ApplicationsPage />
+        element: (
+          <RouteGuard code='application:read'>
+            <ApplicationsPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'formats',
-        element: <FormatsPage />
+        element: (
+          <RouteGuard code='format:read'>
+            <FormatsPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'schedules',
-        element: <SchedulesPage />
+        element: (
+          <RouteGuard code='schedule:read'>
+            <SchedulesPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'arena-schemas',
-        element: <ArenaSchemasPage />
+        element: (
+          <RouteGuard code='arena-schema:read'>
+            <ArenaSchemasPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'boards',
-        element: <BoardsPage />
+        element: (
+          <RouteGuard code='board:read'>
+            <BoardsPage />
+          </RouteGuard>
+        )
       },
       {
         path: 'grade-schemas',
-        element: <GradeSchemasPage />
+        element: (
+          <RouteGuard code='grade-schema:read'>
+            <GradeSchemasPage />
+          </RouteGuard>
+        )
+      },
+      {
+        path: 'accounts',
+        element: (
+          <RouteGuard ownerOnly>
+            <AccountsPage />
+          </RouteGuard>
+        )
+      },
+      {
+        path: 'audit-logs',
+        element: (
+          <RouteGuard ownerOnly>
+            <AuditLogsPage />
+          </RouteGuard>
+        )
       },
       {
         path: '*',
-        element: <Navigate to='/seasons' replace />
+        element: <HomeRedirect />
       }
     ]
   }
@@ -117,9 +211,44 @@ function ThemedApp() {
 }
 
 function AuthRequired() {
-  const { user } = useContext(UserContext)
+  const { user, dispatch } = useContext(UserContext)
+  // 旧版本登录态没有权限字段，需要用 /account 补齐后才能渲染菜单
+  const [ready, setReady] = useState(() => Array.isArray(user?.permissions))
+
+  useEffect(() => {
+    if (!user || Array.isArray(user.permissions)) {
+      return
+    }
+    let cancelled = false
+    api
+      .getAccount()
+      .then((info) => {
+        if (cancelled) return
+        dispatch({
+          type: 'login',
+          payload: {
+            ...user,
+            // 后端返回的权限字段必须归一成数组，否则这个 effect 会一直重试 /account
+            isOwner: info.isOwner === true,
+            subRole: info.subRole ?? null,
+            permissions: Array.isArray(info.permissions) ? info.permissions : []
+          }
+        })
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setReady(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user, dispatch])
+
   if (!user) {
     return <Navigate to='/login' replace />
+  }
+  if (!ready) {
+    return null
   }
   return <Root />
 }

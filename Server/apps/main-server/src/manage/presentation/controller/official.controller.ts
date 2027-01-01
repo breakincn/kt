@@ -1,6 +1,8 @@
 import { QueryService } from '../../../query/query.service'
 import { IsPublicApi } from '../../../user/infrastructure/decorators/is-public-api.decorator'
+import { RequirePermissions } from '../../../user/infrastructure/decorators/require-permissions.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { OfficialService } from '../../application/service/official.service'
 import { CreateOfficialBodyDTO } from '../dto/create-official.body.dto'
@@ -42,6 +44,7 @@ export class OfficialController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.OFFICIAL_WRITE)
   @Post('/matches/:matchId/officials')
   public async createOfficial(
     @Param('matchId') matchId: string,
@@ -64,6 +67,7 @@ export class OfficialController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.OFFICIAL_WRITE)
   @Post('/officials/:officialId/introduction')
   public async createIntroduction(
     @Param('officialId') officialId: string,
@@ -79,6 +83,7 @@ export class OfficialController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.OFFICIAL_WRITE)
   @Put('/officials/:officialId')
   public async updateOfficial(
     @Param('officialId') officialId: string,
@@ -100,6 +105,7 @@ export class OfficialController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.OFFICIAL_WRITE)
   @Delete('/officials/:officialId')
   public async deleteOfficial(@Param('officialId') officialId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!

@@ -2,6 +2,7 @@ import { LoginService } from '../../domain/service/login.service'
 import { PlatformType, Session } from '../../types/payload'
 import { UserRoleTypeEnum } from '../../types/user-role-type.enum'
 import { AccessTokenService } from './access-token.service'
+import { PermissionService } from './permission.service'
 import { RefreshTokenService } from './refresh-token.service'
 import { UserService } from './user.service'
 import { WechatService } from './wechat.service'
@@ -15,7 +16,8 @@ export class AuthService {
     private readonly loginService: LoginService,
     private readonly accessTokenService: AccessTokenService,
     private readonly refreshTokenService: RefreshTokenService,
-    private readonly userService: UserService
+    private readonly userService: UserService,
+    private readonly permissionService: PermissionService
   ) {}
 
   @Transactional()
@@ -118,12 +120,28 @@ export class AuthService {
     await this.loginService.changePassword(userId, oldPassword, newPassword)
   }
 
-  private generateLoginResult(payload: Session, accessToken: string) {
+  public async getPermissionInfo(userId: string, role: UserRoleTypeEnum) {
+    if (role !== UserRoleTypeEnum.TENANT_ADMIN) {
+      return { isOwner: false, subRole: null, permissions: [] as string[] }
+    }
+    const resolved = await this.permissionService.resolve(userId)
+    return {
+      isOwner: resolved.isOwner,
+      subRole: resolved.subRole,
+      permissions: resolved.permissions
+    }
+  }
+
+  private async generateLoginResult(payload: Session, accessToken: string) {
+    const permissionInfo = await this.getPermissionInfo(payload.userId, payload.role)
     return {
       userId: payload.userId,
       role: payload.role,
       accessToken: accessToken,
-      tenantId: payload.tenantId ?? null
+      tenantId: payload.tenantId ?? null,
+      isOwner: permissionInfo.isOwner,
+      subRole: permissionInfo.subRole,
+      permissions: permissionInfo.permissions
     }
   }
 }

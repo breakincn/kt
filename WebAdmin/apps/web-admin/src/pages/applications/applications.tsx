@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../../apis/client'
 import type { Activity, Application, ApplicationProfile } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { PermissionGate } from '../../hooks/permission/permission'
 import {
   APPLICATION_STATE_COLORS,
   applicationStateLabel,
@@ -191,62 +192,66 @@ export const ApplicationsPage = () => {
           <Button type='link' size='small' icon={<EyeOutlined />} onClick={() => openDetail(record)}>
             详情
           </Button>
-          {record.state === 'pending' ? (
-            <>
+          <PermissionGate code='application:approve'>
+            {record.state === 'pending' ? (
+              <>
+                <Popconfirm
+                  title='通过该报名'
+                  description='通过后会自动分配号码牌，确定继续？'
+                  okText='通过'
+                  cancelText='取消'
+                  onConfirm={() => runAction(record, 'approve')}
+                >
+                  <Button
+                    type='link'
+                    size='small'
+                    icon={<CheckOutlined />}
+                    loading={actingId === record.id}
+                  >
+                    通过
+                  </Button>
+                </Popconfirm>
+                <Popconfirm
+                  title='退回该报名'
+                  description='退回后选手需要重新提交，确定继续？'
+                  okText='退回'
+                  okButtonProps={{ danger: true }}
+                  cancelText='取消'
+                  onConfirm={() => runAction(record, 'reject')}
+                >
+                  <Button
+                    type='link'
+                    size='small'
+                    danger
+                    icon={<CloseOutlined />}
+                    loading={actingId === record.id}
+                  >
+                    退回
+                  </Button>
+                </Popconfirm>
+              </>
+            ) : null}
+          </PermissionGate>
+          <PermissionGate code='application:checkin'>
+            {record.state === 'noShow' ? (
               <Popconfirm
-                title='通过该报名'
-                description='通过后会自动分配号码牌，确定继续？'
-                okText='通过'
+                title='为该报名签到'
+                description='签到后选手进入已检录状态，确定继续？'
+                okText='签到'
                 cancelText='取消'
-                onConfirm={() => runAction(record, 'approve')}
+                onConfirm={() => runAction(record, 'checkIn')}
               >
                 <Button
                   type='link'
                   size='small'
-                  icon={<CheckOutlined />}
+                  icon={<SolutionOutlined />}
                   loading={actingId === record.id}
                 >
-                  通过
+                  签到
                 </Button>
               </Popconfirm>
-              <Popconfirm
-                title='退回该报名'
-                description='退回后选手需要重新提交，确定继续？'
-                okText='退回'
-                okButtonProps={{ danger: true }}
-                cancelText='取消'
-                onConfirm={() => runAction(record, 'reject')}
-              >
-                <Button
-                  type='link'
-                  size='small'
-                  danger
-                  icon={<CloseOutlined />}
-                  loading={actingId === record.id}
-                >
-                  退回
-                </Button>
-              </Popconfirm>
-            </>
-          ) : null}
-          {record.state === 'noShow' ? (
-            <Popconfirm
-              title='为该报名签到'
-              description='签到后选手进入已检录状态，确定继续？'
-              okText='签到'
-              cancelText='取消'
-              onConfirm={() => runAction(record, 'checkIn')}
-            >
-              <Button
-                type='link'
-                size='small'
-                icon={<SolutionOutlined />}
-                loading={actingId === record.id}
-              >
-                签到
-              </Button>
-            </Popconfirm>
-          ) : null}
+            ) : null}
+          </PermissionGate>
         </Space>
       )
     }

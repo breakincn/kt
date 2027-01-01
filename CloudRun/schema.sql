@@ -427,6 +427,7 @@ CREATE TABLE `users` (
 	`role` enum('admin','judge','headJudge','chair','player','tenantAdmin','callRoomOfficial','checkInOfficial') NOT NULL,
 	`avatarPath` varchar(255),
 	`isBlocked` boolean NOT NULL DEFAULT false,
+	`isTenantOwner` boolean NOT NULL DEFAULT false,
 	`tenantId` varchar(40),
 	`createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`updatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -444,6 +445,38 @@ CREATE TABLE `wechat_passports` (
 	CONSTRAINT `wechat_passports_sessionKey_unique` UNIQUE(`sessionKey`),
 	CONSTRAINT `wechat_passports_userId_unique` UNIQUE(`userId`)
 );
+
+DROP TABLE IF EXISTS `tenant_sub_accounts`;
+CREATE TABLE `tenant_sub_accounts` (
+	`userId` varchar(40) NOT NULL,
+	`tenantId` varchar(40) NOT NULL,
+	`subRole` enum('eventOps','enrollOps','scheduleOps','viewer') NOT NULL,
+	`status` enum('active','disabled') NOT NULL DEFAULT 'active',
+	`createdByUserId` varchar(40) NOT NULL,
+	`createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	`updatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `tenant_sub_accounts_userId` PRIMARY KEY(`userId`)
+);
+CREATE INDEX `idx_sub_accounts_tenant_status` ON `tenant_sub_accounts` (`tenantId`,`status`);
+
+DROP TABLE IF EXISTS `audit_logs`;
+CREATE TABLE `audit_logs` (
+	`id` varchar(40) NOT NULL,
+	`tenantId` varchar(40) NOT NULL,
+	`actorUserId` varchar(40) NOT NULL,
+	`action` varchar(64) NOT NULL,
+	`entityType` varchar(40),
+	`entityId` varchar(40),
+	`method` varchar(16) NOT NULL,
+	`path` varchar(255) NOT NULL,
+	`statusCode` int NOT NULL,
+	`payloadJson` json,
+	`ip` varchar(64),
+	`createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	CONSTRAINT `audit_logs_id` PRIMARY KEY(`id`)
+);
+CREATE INDEX `idx_audit_logs_tenant_created_at` ON `audit_logs` (`tenantId`,`createdAt`);
+CREATE INDEX `idx_audit_logs_actor_created_at` ON `audit_logs` (`actorUserId`,`createdAt`);
 
 ALTER TABLE `arena_schemas` ADD CONSTRAINT `arena_schemas_matchId_matches_id_fk` FOREIGN KEY (`matchId`) REFERENCES `matches`(`id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `arenas` ADD CONSTRAINT `arenas_matchId_matches_id_fk` FOREIGN KEY (`matchId`) REFERENCES `matches`(`id`) ON DELETE cascade ON UPDATE no action;
@@ -493,6 +526,8 @@ ALTER TABLE `normal_passports` ADD CONSTRAINT `normal_passports_userId_users_id_
 ALTER TABLE `refresh_tokens` ADD CONSTRAINT `refresh_tokens_userId_users_id_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `users` ADD CONSTRAINT `users_tenantId_tenants_id_fk` FOREIGN KEY (`tenantId`) REFERENCES `tenants`(`id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `wechat_passports` ADD CONSTRAINT `wechat_passports_userId_users_id_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`) ON DELETE cascade ON UPDATE no action;
+ALTER TABLE `tenant_sub_accounts` ADD CONSTRAINT `tenant_sub_accounts_userId_users_id_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`) ON DELETE cascade ON UPDATE no action;
+ALTER TABLE `tenant_sub_accounts` ADD CONSTRAINT `tenant_sub_accounts_tenantId_tenants_id_fk` FOREIGN KEY (`tenantId`) REFERENCES `tenants`(`id`) ON DELETE cascade ON UPDATE no action;
 
 DROP TABLE IF EXISTS `officiating_advancement_applications`;
 CREATE TABLE `officiating_advancement_applications` (

@@ -7,6 +7,52 @@ export type SignInResult = {
   role: string
   accessToken: string
   tenantId?: string | null
+  isOwner?: boolean
+  subRole?: string | null
+  permissions?: string[]
+}
+
+export type AccountInfo = {
+  username: string
+  isOwner: boolean
+  subRole: string | null
+  permissions: string[]
+}
+
+/* ------------------------------ 子账号与权限 ------------------------------ */
+
+export type SubRoleOption = {
+  subRole: string
+  permissions: string[]
+}
+
+export type SubAccount = {
+  userId: string
+  username: string | null
+  nickname: string | null
+  isOwner?: boolean
+  subRole: string | null
+  status: 'active' | 'disabled'
+  createdAt: string
+}
+
+/* ------------------------------ 操作审计 ------------------------------ */
+
+export type AuditLogItem = {
+  id: string
+  actorUserId: string
+  actorUsername: string | null
+  actorNickname: string | null
+  actorSubRole: string | null
+  action: string
+  entityType: string | null
+  entityId: string | null
+  method: string
+  path: string
+  statusCode: number
+  payloadJson: Record<string, unknown> | null
+  ip: string | null
+  createdAt: string
 }
 
 export type Season = {
@@ -25,6 +71,11 @@ export type Season = {
 export type MatchLocation = {
   address?: string | null
   coordinate?: { latitude: number; longitude: number } | null
+  // 结构化地址（新数据才有；旧数据只有 address）
+  province?: string | null
+  city?: string | null
+  district?: string | null
+  detail?: string | null
 } | null
 
 export type Match = {
@@ -65,13 +116,23 @@ export type CreateSeasonPayload = {
 
 export type MatchCoordinate = { latitude: number; longitude: number }
 
+export type MatchLocationPayload = {
+  coordinate: MatchCoordinate | null
+  address: string
+  // 结构化地址：选了省市区时随地址一起提交，服务端按省市区 + 详细地址重新拼出 address
+  province?: string
+  city?: string
+  district?: string
+  detail?: string
+}
+
 export type CreateMatchPayload = {
   name: string
   visual: string | null
   competitionStartFrom: string
   competitionEndAt: string
   // 编辑时必须把原有经纬度带回去，否则会被清空
-  location: { coordinate: MatchCoordinate | null; address: string } | null
+  location: MatchLocationPayload | null
   seasonId: string | null
 }
 
@@ -391,7 +452,7 @@ function fallbackMessage(status: number, error: AxiosError<unknown>): string {
     return '无法连接后端服务：请确认「后端地址」正确、云托管已开启公网访问，且服务端允许跨域'
   }
   if (status === 401) return '账号或密码不正确'
-  if (status === 403) return '当前账号没有该操作权限（需要租户管理员）'
+  if (status === 403) return '当前账号没有该操作权限'
   if (status === 404) return '接口不存在，请确认后端地址与服务版本'
   return error.message || '请求失败，请稍后重试'
 }
@@ -440,6 +501,53 @@ function request<T>(promise: Promise<unknown>): Promise<T> {
 export const api = {
   signIn(account: string, password: string) {
     return request<SignInResult>(client.post('/sign-in', { account, password }))
+  },
+
+  getAccount() {
+    return request<AccountInfo>(client.get('/account'))
+  },
+
+  /* ------------------------------ 子账号与权限 ------------------------------ */
+
+  getSubRoles() {
+    return request<SubRoleOption[]>(client.get('/v1/tenant/sub-roles'))
+  },
+
+  getSubAccounts() {
+    return request<SubAccount[]>(client.get('/v1/tenant/sub-accounts'))
+  },
+
+  createSubAccount(payload: { username: string; password: string; nickname: string; subRole: string }) {
+    return request<void>(client.post('/v1/tenant/sub-accounts', payload))
+  },
+
+  changeSubRole(userId: string, subRole: string) {
+    return request<void>(client.patch(`/v1/tenant/sub-accounts/${encodeURIComponent(userId)}`, { subRole }))
+  },
+
+  changeSubAccountStatus(userId: string, status: 'active' | 'disabled') {
+    return request<void>(
+      client.patch(`/v1/tenant/sub-accounts/${encodeURIComponent(userId)}/status`, { status })
+    )
+  },
+
+  resetSubAccountPassword(userId: string, newPassword: string) {
+    return request<void>(
+      client.post(`/v1/tenant/sub-accounts/${encodeURIComponent(userId)}/reset-password`, { newPassword })
+    )
+  },
+
+  /* ------------------------------ 操作审计 ------------------------------ */
+
+  getAuditLogs(params: {
+    perPage: number
+    currentPage: number
+    actorUserId?: string
+    action?: string
+    startFrom?: string
+    endAt?: string
+  }) {
+    return request<Paginated<AuditLogItem>>(client.get('/v1/audit-logs', { params }))
   },
 
   /* ------------------------------ 赛季 ------------------------------ */
