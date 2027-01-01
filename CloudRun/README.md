@@ -25,8 +25,8 @@
    - 「允许公网访问」：如果还要保留裁判端 Flutter App / Web 后台调这个后端，**请开启**；如果只给小程序用，可关闭（`callContainer` 走内网链路，不依赖公网）。
 3. 准备 MySQL（必须 MySQL 8.0.13 及以上，项目查询用到了 `JSON_TABLE` / `JSON_ARRAYAGG`）：
    - 可用云托管「数据库」里新建 MySQL 8.0.13+，或使用已有高版本 MySQL；创建后执行 `SELECT VERSION();` 确认版本号不低于 8.0.13。
-   - 新库首次初始化：直接导入 `Thunder/CloudRun/schema.sql`（已包含执裁模块全部新表），或按顺序执行 `apps/main-server/assets/scripts/drizzle/migrations/0000_eminent_titanium_man.sql`、`0001_famous_master_chief.sql`、`0002_dapper_kabuki.sql`、`0003_sad_goblin_queen.sql`。
-   - 已有数据升级：部署新服务**之前**，先在现有库依次执行 `0001_famous_master_chief.sql`、`0002_dapper_kabuki.sql`、`0003_sad_goblin_queen.sql`（迁移不会随服务启动自动执行；`0002` 为 `officiating_publications` 增加 `judgeOfficialIds`）。
+   - 新库首次初始化：直接导入 `Thunder/CloudRun/schema.sql`（已包含执裁模块全部新表），或按顺序执行 `apps/main-server/assets/scripts/drizzle/migrations/0000_eminent_titanium_man.sql`、`0001_famous_master_chief.sql`、`0002_dapper_kabuki.sql`、`0003_sad_goblin_queen.sql`、`0004_lazy_power_pack.sql`。
+   - 已有数据升级：部署新服务**之前**，先在现有库依次执行 `0001_famous_master_chief.sql`、`0002_dapper_kabuki.sql`、`0003_sad_goblin_queen.sql`、`0004_lazy_power_pack.sql`（迁移不会随服务启动自动执行；`0002` 为 `officiating_publications` 增加 `judgeOfficialIds`，`0004` 为 `seasons` 增加 `startFrom` / `endAt`）。
    - 已有数据迁移：也可用 `mysqldump` 从旧库导出再导入新库。
    - 字符集建议 `utf8mb4`，库名使用 `kt_battle`。
 4. 准备 Redis：云托管没有内置 Redis，需要另备（腾讯云 Redis 或你现有 Redis，保证云托管服务可访问）。现有服务端把 Redis 用于缓存、BullMQ 队列与 Socket.IO 适配器。

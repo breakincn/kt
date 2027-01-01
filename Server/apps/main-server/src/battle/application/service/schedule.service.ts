@@ -46,19 +46,24 @@ export class MatchScheduleService {
     }[]
   ) {
     const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
-    if (!match) throw new Error('match not found')
+    if (!match) throw new NotFoundException('赛事不存在或无权访问')
     let schedule = await this.matchScheduleRepo.getScheduleByMatch(match)
     if (schedule && schedule.units.some((unit) => !unit.isNew())) {
       throw new BadRequestException('赛程已生成场次，不能修改')
     }
     if (!schedule) schedule = this.scheduleFactory.create(match)
-    await this.scheduleManageService.updatePlans(schedule, plans)
+    try {
+      await this.scheduleManageService.updatePlans(schedule, plans)
+    } catch (error) {
+      // 领域层用普通 Error 表达规则违规，直接冒泡会变成 500，这里翻译成可读的 400
+      throw new BadRequestException(MatchScheduleService.toReadableMessage(error))
+    }
     await this.matchScheduleRepo.save(schedule)
   }
 
   public async getAvailableSections(tenantId: string, matchId: string) {
     const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
-    if (!match) throw new Error('match not found')
+    if (!match) throw new NotFoundException('赛事不存在或无权访问')
     const sectionsOfAllEvents = []
     const events = await this.eventRepo.getEventsByMatchId(matchId)
     for (const event of events) {
@@ -86,7 +91,7 @@ export class MatchScheduleService {
 
   public async getSchedule(tenantId: string, matchId: string) {
     const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
-    if (!match) throw new Error('match not found')
+    if (!match) throw new NotFoundException('赛事不存在或无权访问')
     const schedule = await this.matchScheduleRepo.getScheduleByMatch(match)
     if (!schedule) return null
     return schedule.units.map((unit) => {
@@ -211,5 +216,32 @@ export class MatchScheduleService {
     await this.arenaManageService.initialize(arena, phases, unit)
     arena.ready()
     await this.arenaRepo.save(arena)
+  }
+
+  private static toReadableMessage(error: unknown): string {
+    const message = error instanceof Error ? error.message : ''
+    switch (message) {
+      case 'match is finished':
+        return '赛事已结束，不能再修改赛程'
+      case 'unit not found':
+        return '赛程单元已不存在，请刷新页面后重试'
+      case 'Phase not found':
+      case 'Format not found':
+        return '赛程引用的赛制阶段已不存在，请刷新页面后重新编排'
+      case 'Section phases type not same':
+        return '同一单元内的阶段必须是同一种赛制类型'
+      case 'Section phases event should not be same':
+        return '同一单元内不能编排来自同一赛事项目的两个阶段'
+      case 'Selection cypher should not more than 4':
+        return '海选单元的 cypher 总数不能超过 4'
+      case 'Qualification cypher should not more than 2':
+        return '非海选单元的 cypher 总数不能超过 2'
+      case 'Arena schema cyphers is not enough':
+        return '舞台方案的裁判组数少于该单元的 cypher 总数'
+      case 'prev phase should appeared before current phase':
+        return '阶段顺序不合法：上一阶段必须排在更靠前的单元里'
+      default:
+        return message || '保存赛程失败'
+    }
   }
 }

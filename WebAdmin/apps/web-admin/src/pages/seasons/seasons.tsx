@@ -1,12 +1,28 @@
-import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Card, Form, Image, Input, Modal, Space, Table, Tooltip, Typography, message } from 'antd'
+import { DeleteOutlined, EditOutlined, FileTextOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  App,
+  Button,
+  Card,
+  DatePicker,
+  Form,
+  Image,
+  Input,
+  Modal,
+  Popconfirm,
+  Space,
+  Table,
+  Tooltip,
+  Typography
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import dayjs from 'dayjs'
+import type { Dayjs } from 'dayjs'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../apis/client'
 import type { CreateSeasonPayload, Season } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { SEASON_VISUAL_RECOMMENDED, SEASON_VISUAL_SLOTS } from '../../components/display-slots'
-import { formatDateTime } from '../../utils/format'
+import { errorText, formatDateTime } from '../../utils/format'
 
 const PAGE_SIZE = 20
 
@@ -14,10 +30,8 @@ type SeasonFormValues = {
   name: string
   logo?: string
   visual?: string
-}
-
-function errorText(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback
+  startFrom: Dayjs
+  endAt: Dayjs
 }
 
 function seasonLogo(record: Season): string | null {
@@ -29,8 +43,9 @@ function seasonVisual(record: Season): string | null {
 }
 
 export const SeasonsPage = () => {
-  const [messageApi, contextHolder] = message.useMessage()
+  const { message } = App.useApp()
   const [form] = Form.useForm<SeasonFormValues>()
+  const [introForm] = Form.useForm<{ content: string }>()
   const [items, setItems] = useState<Season[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -39,6 +54,9 @@ export const SeasonsPage = () => {
   const [saving, setSaving] = useState(false)
   // null 表示新建，有值表示编辑该赛季
   const [editing, setEditing] = useState<Season | null>(null)
+  const [introTarget, setIntroTarget] = useState<Season | null>(null)
+  const [introOpen, setIntroOpen] = useState(false)
+  const [introSaving, setIntroSaving] = useState(false)
 
   const load = useCallback(
     async (currentPage: number) => {
@@ -49,12 +67,12 @@ export const SeasonsPage = () => {
         setTotal(res?.pagination?.total || 0)
         setPage(currentPage)
       } catch (err) {
-        messageApi.error(errorText(err, '加载赛季失败'))
+        message.error(errorText(err, '加载赛季失败'))
       } finally {
         setLoading(false)
       }
     },
-    [messageApi]
+    [message]
   )
 
   useEffect(() => {
@@ -64,6 +82,10 @@ export const SeasonsPage = () => {
   const openCreate = () => {
     setEditing(null)
     form.resetFields()
+    form.setFieldsValue({
+      startFrom: dayjs().hour(9).minute(0).second(0),
+      endAt: dayjs().hour(18).minute(0).second(0)
+    })
     setOpen(true)
   }
 
@@ -72,7 +94,9 @@ export const SeasonsPage = () => {
     form.setFieldsValue({
       name: record.name || '',
       logo: seasonLogo(record) || '',
-      visual: seasonVisual(record) || ''
+      visual: seasonVisual(record) || '',
+      startFrom: record.startFrom ? dayjs(record.startFrom) : undefined,
+      endAt: record.endAt ? dayjs(record.endAt) : undefined
     })
     setOpen(true)
   }
@@ -90,23 +114,67 @@ export const SeasonsPage = () => {
       const payload: CreateSeasonPayload = {
         name: values.name.trim(),
         logo: values.logo?.trim() || null,
-        visual: values.visual?.trim() || null
+        visual: values.visual?.trim() || null,
+        startFrom: values.startFrom.format('YYYY-MM-DDTHH:mm:ss'),
+        endAt: values.endAt.format('YYYY-MM-DDTHH:mm:ss')
       }
       if (editing) {
         await api.updateSeason(editing.id, payload)
-        messageApi.success('赛季已更新')
+        message.success('赛季已更新')
       } else {
         await api.createSeason(payload)
-        messageApi.success('赛季已创建')
+        message.success('赛季已创建')
       }
       setOpen(false)
       form.resetFields()
       // 编辑留在当前页，新建回到第一页
       load(editing ? page : 1)
     } catch (err) {
-      messageApi.error(errorText(err, editing ? '更新赛季失败' : '创建赛季失败'))
+      message.error(errorText(err, editing ? '更新赛季失败' : '创建赛季失败'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const onDelete = async (record: Season) => {
+    try {
+      await api.deleteSeason(record.id)
+      message.success('赛季已删除')
+      load(page)
+    } catch (err) {
+      message.error(errorText(err, '删除赛季失败'))
+    }
+  }
+
+  const openIntroduction = async (record: Season) => {
+    setIntroTarget(record)
+    introForm.resetFields()
+    setIntroOpen(true)
+    try {
+      const res = await api.getSeasonIntroduction(record.id)
+      introForm.setFieldsValue({ content: res?.content || '' })
+    } catch (err) {
+      message.error(errorText(err, '加载介绍失败'))
+    }
+  }
+
+  const onSaveIntroduction = async () => {
+    if (!introTarget) return
+    let values: { content: string }
+    try {
+      values = await introForm.validateFields()
+    } catch {
+      return
+    }
+    setIntroSaving(true)
+    try {
+      await api.saveSeasonIntroduction(introTarget.id, values.content)
+      message.success('介绍已保存')
+      setIntroOpen(false)
+    } catch (err) {
+      message.error(errorText(err, '保存介绍失败'))
+    } finally {
+      setIntroSaving(false)
     }
   }
 
@@ -144,6 +212,17 @@ export const SeasonsPage = () => {
       }
     },
     {
+      title: '赛季时间',
+      key: 'seasonDate',
+      width: 200,
+      render: (_, record) => {
+        const start = formatDateTime(record.startFrom)
+        const end = formatDateTime(record.endAt)
+        if (!start && !end) return <Typography.Text type='secondary'>—</Typography.Text>
+        return <Typography.Text>{[start, end].filter(Boolean).join(' ~ ')}</Typography.Text>
+      }
+    },
+    {
       title: '创建时间',
       dataIndex: 'createdAt',
       key: 'createdAt',
@@ -153,21 +232,37 @@ export const SeasonsPage = () => {
     {
       title: '操作',
       key: 'actions',
-      width: 100,
+      width: 220,
       fixed: 'right',
       render: (_, record) => (
-        <Tooltip title='修改名称、Logo 与宣传图'>
-          <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-            编辑
+        <Space>
+          <Tooltip title='修改名称、时间、Logo 与宣传图'>
+            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+              编辑
+            </Button>
+          </Tooltip>
+          <Button type='link' size='small' icon={<FileTextOutlined />} onClick={() => openIntroduction(record)}>
+            介绍
           </Button>
-        </Tooltip>
+          <Popconfirm
+            title='删除该赛季'
+            description='赛季下的所有赛事、项目、报名与赛程都会一并删除，且不可恢复，确定继续？'
+            okText='删除'
+            okButtonProps={{ danger: true }}
+            cancelText='取消'
+            onConfirm={() => onDelete(record)}
+          >
+            <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+              删除
+            </Button>
+          </Popconfirm>
+        </Space>
       )
     }
   ]
 
   return (
     <>
-      {contextHolder}
       <Card
         title='赛季管理'
         extra={
@@ -219,6 +314,30 @@ export const SeasonsPage = () => {
           >
             <Input placeholder='如 2026 开跳街舞赛季' allowClear />
           </Form.Item>
+          <Form.Item
+            label='赛季开始'
+            name='startFrom'
+            rules={[{ required: true, message: '请选择赛季开始时间' }]}
+          >
+            <DatePicker showTime={{ format: 'HH:mm' }} format='YYYY-MM-DD HH:mm' style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item
+            label='赛季结束'
+            name='endAt'
+            dependencies={['startFrom']}
+            rules={[
+              { required: true, message: '请选择赛季结束时间' },
+              ({ getFieldValue }) => ({
+                validator(_, value: Dayjs) {
+                  const start = getFieldValue('startFrom') as Dayjs | undefined
+                  if (!value || !start || !value.isBefore(start)) return Promise.resolve()
+                  return Promise.reject(new Error('赛季结束时间不能早于开始时间'))
+                }
+              })
+            ]}
+          >
+            <DatePicker showTime={{ format: 'HH:mm' }} format='YYYY-MM-DD HH:mm' style={{ width: '100%' }} />
+          </Form.Item>
           <ImageUrlField
             name='logo'
             label='Logo'
@@ -233,6 +352,29 @@ export const SeasonsPage = () => {
             slots={SEASON_VISUAL_SLOTS}
             recommend={SEASON_VISUAL_RECOMMENDED}
           />
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`赛季介绍 · ${introTarget?.name || ''}`}
+        open={introOpen}
+        onCancel={() => setIntroOpen(false)}
+        onOk={onSaveIntroduction}
+        okText='保存介绍'
+        cancelText='取消'
+        confirmLoading={introSaving}
+        destroyOnClose
+        width={640}
+      >
+        <Form form={introForm} layout='vertical' preserve={false}>
+          <Form.Item
+            label='介绍内容'
+            name='content'
+            rules={[{ required: true, message: '请输入介绍内容' }]}
+            extra='小程序端赛季详情页展示的文案'
+          >
+            <Input.TextArea rows={8} placeholder='输入赛季简介、赛程安排、参赛说明等' />
+          </Form.Item>
         </Form>
       </Modal>
     </>

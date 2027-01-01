@@ -17,6 +17,8 @@ export type Season = {
   // 线上服务返回 visual/logo，仓库源码的表结构叫 visualPath/logoPath，两种都兼容
   logoPath?: string | null
   visualPath?: string | null
+  startFrom?: string | null
+  endAt?: string | null
   createdAt?: string | null
 }
 
@@ -57,6 +59,8 @@ export type CreateSeasonPayload = {
   name: string
   logo: string | null
   visual: string | null
+  startFrom: string
+  endAt: string
 }
 
 export type MatchCoordinate = { latitude: number; longitude: number }
@@ -69,6 +73,265 @@ export type CreateMatchPayload = {
   // 编辑时必须把原有经纬度带回去，否则会被清空
   location: { coordinate: MatchCoordinate | null; address: string } | null
   seasonId: string | null
+}
+
+/* ------------------------------ 赛事项目 event ------------------------------ */
+
+export type EventType = 'single' | 'crew'
+export type DanceStyle = 'breaking' | 'popping' | 'locking' | 'routing'
+export type EventStatus = 'new' | 'running' | 'finished'
+
+export type BibNoSpec = {
+  prefix: string | null
+  suffix: string | null
+  startNo: number
+  endNo: number
+}
+
+export type MatchEvent = {
+  id: string
+  name: string
+  status?: EventStatus | string | null
+  type: EventType | string
+  style: DanceStyle | string
+  // 列表接口历史字段名是 bibNo，详情接口是 bibNoSpec，两者都兼容
+  bibNo?: BibNoSpec | null
+  bibNoSpec?: BibNoSpec | null
+  matchId?: string
+}
+
+export type SaveEventPayload = {
+  name: string
+  type: EventType
+  style: DanceStyle
+  bibNoSpec: BibNoSpec
+}
+
+/* ------------------------------ 介绍 introduction ------------------------------ */
+
+export type Introduction = { content: string | null }
+
+/* ------------------------------ 官员 officials ------------------------------ */
+
+export type OfficialFunctionType =
+  | 'dj'
+  | 'mc'
+  | 'judge'
+  | 'headJudge'
+  | 'chair'
+  | 'callRoomOfficial'
+  | 'checkInOfficial'
+
+export type Official = {
+  id: string
+  name: string
+  type: OfficialFunctionType | string
+  country: string
+  title?: string | null
+  avatar?: string | null
+}
+
+export type SaveOfficialPayload = {
+  name: string
+  title: string | null
+  country: string
+  functionType: OfficialFunctionType
+  avatar: string | null
+}
+
+/* ------------------------------ 瞬间 moments ------------------------------ */
+
+export type Moment = {
+  id: string
+  fullUrl: string
+  description?: string | null
+  createdAt?: string | null
+}
+
+/* ------------------------------ 报名活动 activities ------------------------------ */
+
+export type Gender = 'male' | 'female'
+export type InputField = 'realName' | 'phone' | 'idCardNumber' | 'emergency'
+export type UploadField = 'idCard' | 'insurance'
+export type PaymentType = 'free' | 'custom'
+
+export type ActivityRequirement = {
+  birthdayRequirement: { startFrom: string | null; endAt: string | null } | null
+  teamMemberAmountRequirement: { min: number; max: number } | null
+  genderRequirement: Gender | null
+}
+
+export type Activity = {
+  id: string
+  maxNumOfApps: number
+  requirement: ActivityRequirement
+  registrationDateSpan: { startFrom: string; endAt: string }
+  checkInDateSpan: { startFrom: string | null; endAt: string | null } | null
+  inputFields: InputField[]
+  uploadFields: UploadField[]
+  payment: { paymentType: PaymentType; fee: number | null }
+  remark?: string | null
+  eventId?: string
+  event?: { id: string; name: string; style?: string; type?: string } | null
+}
+
+export type SaveActivityPayload = {
+  eventId: string
+  maxNumOfApps: number
+  requirement: ActivityRequirement
+  registrationDateSpan: { startFrom: string; endAt: string }
+  checkInDateSpan: { startFrom: string; endAt: string } | null
+  inputFields: InputField[]
+  uploadFields: UploadField[]
+  payment: { paymentType: PaymentType; fee: number | null }
+  remark: string | null
+}
+
+/* ------------------------------ 报名申请 applications ------------------------------ */
+
+export type ApplicationState = 'pending' | 'approved' | 'rejected' | 'noShow' | 'checkedIn'
+
+export type ApplicationProfile = {
+  athleteId?: string
+  name?: string
+  phone?: string
+  idCard?: string | null
+  emergency?: string | null
+  idCardPhoto?: string[] | null
+  insurance?: string[] | null
+  athlete?: {
+    nickname?: string | null
+    athleteId?: string
+    clubName?: string | null
+    country?: string | null
+    artPhoto?: string | null
+  } | null
+}
+
+export type Application = {
+  id: string
+  activityId?: string
+  type?: string
+  name?: string
+  phone?: string
+  state: ApplicationState | string
+  bibNo?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
+  profile?: ApplicationProfile[]
+}
+
+/* ------------------------------ 赛制 / 评分 / 场地 / 屏幕 / 赛程 ------------------------------ */
+
+export type GradeType = 'percentage' | 'vote'
+
+export type GradeDimension = { name: string; value: number }
+
+export type GradeSchema = {
+  id: string
+  name: string
+  type: GradeType | string
+  dimensions: GradeDimension[]
+}
+
+export type SaveGradeSchemaPayload = {
+  name: string
+  type: GradeType
+  dimensions: GradeDimension[]
+}
+
+export type PhaseType =
+  | 'selection'
+  | 'qualification'
+  | 'roundRobin'
+  | 'knockout'
+  | 'sevenToSmoke'
+  | 'countryBattle'
+  | 'soloStandings'
+
+export type PhaseAlias =
+  | 'selection'
+  | 'qualification'
+  | 'roundRobin'
+  | 'golden'
+  | 'bronze'
+  | 'semiFinal'
+  | 'quarterFinal'
+  | 'top16'
+  | 'top32'
+  | 'top64'
+
+export type FormatPlanSchema = {
+  promotion?: number
+  onFloor?: number
+  rounds?: number
+  steps?: { rounds: number }[]
+  grade: { type: GradeType | string; dimensions: GradeDimension[] }
+}
+
+export type FormatPlan = {
+  id: string | null
+  name: string
+  type: PhaseType | string
+  schema: FormatPlanSchema
+}
+
+export type ArenaSchemaItem = {
+  id: string
+  name: string
+  matchId?: string
+  referees: string[][]
+}
+
+export type Board = { id: string; name: string; code: string }
+
+export type AvailableSection = {
+  phaseId: string
+  phaseName: string
+  PhaseType: PhaseType | string
+  alias: PhaseAlias | string
+}
+
+export type AvailableSectionsOfEvent = {
+  eventId: string
+  eventName: string
+  sections: AvailableSection[][]
+}
+
+export type ScheduleSection = {
+  id: string
+  phaseId: string
+  alias: PhaseAlias | string
+  cypher: number
+}
+
+export type ScheduleUnit = {
+  id: string
+  index: number
+  status: string
+  expectedStartFrom?: string | null
+  expectedEndAt?: string | null
+  actualStartFrom?: string | null
+  actualEndAt?: string | null
+  sections: ScheduleSection[]
+  arenaSchema: { name: string; referees: string[][] } | null
+}
+
+export type SaveSchedulePlan = {
+  id: string | null
+  expectedStartFrom: string | null
+  expectedEndAt: string | null
+  sections: { id: string | null; phaseId: string; alias: PhaseAlias | string; cypher: number }[]
+  arenaSchema: { name: string; referees: string[][] } | null
+}
+
+export type Participant = {
+  id: string
+  name: string
+  bibNo: string
+  isExempt?: boolean
+  type?: string
+  athletes?: { nickname?: string | null; artPhoto?: string | null }[]
 }
 
 export class ApiError extends Error {
@@ -178,24 +441,231 @@ export const api = {
   signIn(account: string, password: string) {
     return request<SignInResult>(client.post('/sign-in', { account, password }))
   },
+
+  /* ------------------------------ 赛季 ------------------------------ */
+
   getSeasons(params: { perPage: number; currentPage: number; name?: string }) {
     return request<Paginated<Season>>(client.get('/v1/seasons', { params }))
   },
   createSeason(payload: CreateSeasonPayload) {
     return request<void>(client.post('/v1/seasons', payload))
   },
+  updateSeason(seasonId: string, payload: CreateSeasonPayload) {
+    return request<void>(client.put(`/v1/seasons/${encodeURIComponent(seasonId)}`, payload))
+  },
+  deleteSeason(seasonId: string) {
+    return request<void>(client.delete(`/v1/seasons/${encodeURIComponent(seasonId)}`))
+  },
+  getSeasonIntroduction(seasonId: string) {
+    return request<Introduction>(client.get(`/v1/seasons/${encodeURIComponent(seasonId)}/introduction`))
+  },
+  saveSeasonIntroduction(seasonId: string, content: string) {
+    return request<void>(client.post(`/v1/seasons/${encodeURIComponent(seasonId)}/introduction`, { content }))
+  },
+
+  /* ------------------------------ 赛事 ------------------------------ */
+
   getMatches(params: { perPage: number; currentPage: number; name?: string; seasonId?: string }) {
     return request<Paginated<Match>>(client.get('/v1/matches', { params }))
   },
   createMatch(payload: CreateMatchPayload) {
     return request<void>(client.post('/v1/matches', payload))
   },
-  updateSeason(seasonId: string, payload: CreateSeasonPayload) {
-    return request<void>(client.put(`/v1/seasons/${encodeURIComponent(seasonId)}`, payload))
-  },
   updateMatch(matchId: string, payload: CreateMatchPayload) {
     return request<void>(client.put(`/v1/matches/${encodeURIComponent(matchId)}`, payload))
   },
+  deleteMatch(matchId: string) {
+    return request<void>(client.delete(`/v1/matches/${encodeURIComponent(matchId)}`))
+  },
+  getMatchIntroduction(matchId: string) {
+    return request<Introduction>(client.get(`/v1/matches/${encodeURIComponent(matchId)}/introduction`))
+  },
+  saveMatchIntroduction(matchId: string, content: string) {
+    return request<void>(client.post(`/v1/matches/${encodeURIComponent(matchId)}/introduction`, { content }))
+  },
+
+  /* ------------------------------ 赛事项目 ------------------------------ */
+
+  getEvents(matchId: string) {
+    return request<MatchEvent[]>(client.get(`/v1/matches/${encodeURIComponent(matchId)}/events`))
+  },
+  getEvent(eventId: string) {
+    return request<MatchEvent | null>(client.get(`/v1/events/${encodeURIComponent(eventId)}`))
+  },
+  createEvent(matchId: string, payload: SaveEventPayload) {
+    return request<void>(client.post(`/v1/matches/${encodeURIComponent(matchId)}/events`, payload))
+  },
+  updateEvent(eventId: string, payload: SaveEventPayload) {
+    return request<void>(client.put(`/v1/events/${encodeURIComponent(eventId)}`, payload))
+  },
+  deleteEvent(eventId: string) {
+    return request<void>(client.delete(`/v1/events/${encodeURIComponent(eventId)}`))
+  },
+  getParticipants(eventId: string) {
+    return request<Participant[]>(client.get(`/v1/events/${encodeURIComponent(eventId)}/participants`))
+  },
+
+  /* ------------------------------ 官员 ------------------------------ */
+
+  /** 服务端按职能分组返回：{ judge: [...], dj: [...] } */
+  getOfficials(matchId: string) {
+    return request<Record<string, Official[]>>(
+      client.get(`/v1/matches/${encodeURIComponent(matchId)}/officials`)
+    )
+  },
+  createOfficial(matchId: string, payload: SaveOfficialPayload) {
+    return request<void>(client.post(`/v1/matches/${encodeURIComponent(matchId)}/officials`, payload))
+  },
+  updateOfficial(officialId: string, payload: SaveOfficialPayload) {
+    return request<void>(client.put(`/v1/officials/${encodeURIComponent(officialId)}`, payload))
+  },
+  deleteOfficial(officialId: string) {
+    return request<void>(client.delete(`/v1/officials/${encodeURIComponent(officialId)}`))
+  },
+  getOfficialIntroduction(officialId: string) {
+    return request<Introduction>(client.get(`/v1/officials/${encodeURIComponent(officialId)}/introduction`))
+  },
+  saveOfficialIntroduction(officialId: string, content: string) {
+    return request<void>(client.post(`/v1/officials/${encodeURIComponent(officialId)}/introduction`, { content }))
+  },
+
+  /* ------------------------------ 瞬间 ------------------------------ */
+
+  getMoments(matchId: string, params: { perPage: number; currentPage: number }) {
+    return request<Paginated<Moment>>(client.get(`/v1/matches/${encodeURIComponent(matchId)}/moments`, { params }))
+  },
+  createMoments(matchId: string, moments: { momentUrl: string; description: string }[]) {
+    return request<void>(client.post(`/v1/matches/${encodeURIComponent(matchId)}/moments`, { moments }))
+  },
+  deleteMoments(momentIds: string[]) {
+    return request<void>(client.delete('/v1/moments', { data: { momentIds } }))
+  },
+  updateMomentDescription(momentId: string, description: string | null) {
+    return request<void>(client.patch(`/v1/moments/${encodeURIComponent(momentId)}`, { description }))
+  },
+
+  /* ------------------------------ 报名活动 ------------------------------ */
+
+  getActivities(matchId: string) {
+    return request<Activity[]>(client.get(`/v1/match/${encodeURIComponent(matchId)}/activities`))
+  },
+  getActivity(activityId: string) {
+    return request<Activity>(client.get(`/v1/activities/${encodeURIComponent(activityId)}`))
+  },
+  createActivity(payload: SaveActivityPayload) {
+    return request<void>(client.post('/v1/activities', payload))
+  },
+  updateActivity(activityId: string, payload: SaveActivityPayload) {
+    return request<void>(client.patch(`/v1/activities/${encodeURIComponent(activityId)}`, payload))
+  },
+
+  /* ------------------------------ 报名申请 ------------------------------ */
+
+  getApplications(activityId: string) {
+    return request<Application[]>(client.get(`/v1/activities/${encodeURIComponent(activityId)}/applications`))
+  },
+  getApplication(applicationId: string) {
+    return request<Application>(client.get(`/v1/applications/${encodeURIComponent(applicationId)}`))
+  },
+  approveApplication(applicationId: string) {
+    return request<void>(client.post(`/v1/applications/${encodeURIComponent(applicationId)}/approve`))
+  },
+  rejectApplication(applicationId: string) {
+    return request<void>(client.post(`/v1/applications/${encodeURIComponent(applicationId)}/reject`))
+  },
+  checkInApplication(applicationId: string) {
+    return request<void>(client.post(`/v1/applications/${encodeURIComponent(applicationId)}/check-in`))
+  },
+
+  /* ------------------------------ 赛制 ------------------------------ */
+
+  getFormat(eventId: string) {
+    return request<{ plans: FormatPlan[] } | null>(client.get(`/v1/events/${encodeURIComponent(eventId)}/formats`))
+  },
+  saveFormat(eventId: string, plans: FormatPlan[]) {
+    return request<void>(client.post(`/v1/events/${encodeURIComponent(eventId)}/formats`, { plans }))
+  },
+
+  /* ------------------------------ 评分标准 ------------------------------ */
+
+  getGradeSchemas() {
+    return request<GradeSchema[]>(client.get('/v1/grade-schemas'))
+  },
+  createGradeSchema(payload: SaveGradeSchemaPayload) {
+    return request<void>(client.post('/v1/grade-schemas', payload))
+  },
+  /** 服务端把「修改」挂在 POST /grade-schemas/:id 上 */
+  updateGradeSchema(gradeSchemaId: string, payload: SaveGradeSchemaPayload) {
+    return request<void>(client.post(`/v1/grade-schemas/${encodeURIComponent(gradeSchemaId)}`, payload))
+  },
+  deleteGradeSchema(gradeSchemaId: string) {
+    return request<void>(client.delete(`/v1/grade-schemas/${encodeURIComponent(gradeSchemaId)}`))
+  },
+
+  /* ------------------------------ 屏幕配置方案 ------------------------------ */
+
+  getArenaSchemas(matchId: string) {
+    return request<ArenaSchemaItem[]>(client.get(`/v1/matches/${encodeURIComponent(matchId)}/arena-schemas`))
+  },
+  createArenaSchema(matchId: string, payload: { name: string; referees: string[][] }) {
+    return request<void>(client.post(`/v1/matches/${encodeURIComponent(matchId)}/arena-schemas`, payload))
+  },
+  updateArenaSchema(matchId: string, arenaSchemaId: string, payload: { name: string; referees: string[][] }) {
+    return request<void>(
+      client.patch(
+        `/v1/matches/${encodeURIComponent(matchId)}/arena-schemas/${encodeURIComponent(arenaSchemaId)}`,
+        payload
+      )
+    )
+  },
+  deleteArenaSchema(matchId: string, arenaSchemaId: string) {
+    return request<void>(
+      client.delete(
+        `/v1/matches/${encodeURIComponent(matchId)}/arena-schemas/${encodeURIComponent(arenaSchemaId)}`
+      )
+    )
+  },
+
+  /* ------------------------------ 屏幕 ------------------------------ */
+
+  getBoards(matchId: string) {
+    return request<Board[]>(client.get(`/v1/matches/${encodeURIComponent(matchId)}/boards`))
+  },
+  createBoard(matchId: string, name: string) {
+    return request<void>(client.post(`/v1/matches/${encodeURIComponent(matchId)}/boards`, { name }))
+  },
+  updateBoard(matchId: string, boardId: string, name: string) {
+    return request<void>(
+      client.patch(`/v1/matches/${encodeURIComponent(matchId)}/boards/${encodeURIComponent(boardId)}`, { name })
+    )
+  },
+  deleteBoard(matchId: string, boardId: string) {
+    return request<void>(
+      client.delete(`/v1/matches/${encodeURIComponent(matchId)}/boards/${encodeURIComponent(boardId)}`)
+    )
+  },
+
+  /* ------------------------------ 赛程 ------------------------------ */
+
+  getAvailableSections(matchId: string) {
+    return request<AvailableSectionsOfEvent[]>(
+      client.get(`/v1/matches/${encodeURIComponent(matchId)}/available-sections`)
+    )
+  },
+  getSchedule(matchId: string) {
+    return request<ScheduleUnit[] | null>(client.get(`/v1/matches/${encodeURIComponent(matchId)}/schedules`))
+  },
+  saveSchedule(matchId: string, plans: SaveSchedulePlan[]) {
+    return request<void>(client.post(`/v1/matches/${encodeURIComponent(matchId)}/schedules`, { plans }))
+  },
+  generateUnitBattles(matchId: string, unitId: string) {
+    return request<{ unitId: string; phases: { phaseId: string; name: string; status: string; battleCount: number }[] }>(
+      client.post(
+        `/v1/matches/${encodeURIComponent(matchId)}/schedules/units/${encodeURIComponent(unitId)}/generate`
+      )
+    )
+  },
+
   /**
    * 上传图片到云托管对象存储，返回可直接访问的链接。
    * 不显式设置 Content-Type，让 axios/浏览器自动带 multipart boundary。

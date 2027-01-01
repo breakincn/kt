@@ -24,6 +24,8 @@ export class SeasonQueryService {
         name: season.name,
         logo: season.logoPath ? Photo.fullUrl(season.logoPath) : null,
         visual: season.visualPath ? Photo.fullUrl(season.visualPath) : null,
+        startFrom: season.startFrom ? new DateTimeHelper(season.startFrom).formatToLocalDateTimeString() : null,
+        endAt: season.endAt ? new DateTimeHelper(season.endAt).formatToLocalDateTimeString() : null,
         createdAt: new DateTimeHelper(season.createdAt).formatToLocalDateTimeString()
       })),
       pagination: result.pagination
@@ -40,6 +42,8 @@ export class SeasonQueryService {
       name: season.name,
       logo: season.logoPath ? Photo.fullUrl(season.logoPath) : null,
       visual: season.visualPath ? Photo.fullUrl(season.visualPath) : null,
+      startFrom: season.startFrom ? new DateTimeHelper(season.startFrom).formatToLocalDateTimeString() : null,
+      endAt: season.endAt ? new DateTimeHelper(season.endAt).formatToLocalDateTimeString() : null,
       createdAt: new DateTimeHelper(season.createdAt).formatToLocalDateTimeString()
     }
   }

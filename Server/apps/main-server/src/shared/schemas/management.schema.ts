@@ -22,6 +22,8 @@ export const seasons = mysqlTable('seasons', {
   name: varchar('name', { length: 255 }).notNull(),
   logoPath: varchar('logoPath', { length: 255 }),
   visualPath: varchar('visualPath', { length: 255 }),
+  startFrom: datetime('startFrom'),
+  endAt: datetime('endAt'),
   tenantId: varchar('tenantId', { length: 40 })
     .notNull()
     .references(() => tenants.id, { onDelete: 'cascade' }),

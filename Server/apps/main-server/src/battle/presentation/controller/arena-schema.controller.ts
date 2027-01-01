@@ -38,9 +38,11 @@ export class ArenaSchemaController {
   public async updateArenaSchema(
     @Param('matchId') matchId: string,
     @Param('arenaSchemaId') arenaSchemaId: string,
-    @Body() body: ArenaSchemaBodyDTO
+    @Body() body: ArenaSchemaBodyDTO,
+    @Request() req: ExpressRequest
   ) {
-    await this.arenaSchemaService.update(matchId, arenaSchemaId, body.name, body.referees)
+    const tenantId = req.session.tenantId!
+    await this.arenaSchemaService.update(tenantId, matchId, arenaSchemaId, body.name, body.referees)
   }
 
   @ApiTags('tenant-admin')
@@ -49,8 +51,13 @@ export class ArenaSchemaController {
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
   @Delete('/matches/:matchId/arena-schemas/:arenaSchemaId')
-  public async deleteArenaSchema(@Param('matchId') matchId: string, @Param('arenaSchemaId') arenaSchemaId: string) {
-    await this.arenaSchemaService.delete(matchId, arenaSchemaId)
+  public async deleteArenaSchema(
+    @Param('matchId') matchId: string,
+    @Param('arenaSchemaId') arenaSchemaId: string,
+    @Request() req: ExpressRequest
+  ) {
+    const tenantId = req.session.tenantId!
+    await this.arenaSchemaService.delete(tenantId, matchId, arenaSchemaId)
   }
 
   @ApiTags('tenant-admin')

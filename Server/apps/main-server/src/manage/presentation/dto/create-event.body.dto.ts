@@ -5,7 +5,7 @@ import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { IsEnum, IsNotEmpty, IsNumber, IsObject, IsString, ValidateNested } from 'class-validator'
 
-class BibNoSpecDTO {
+export class BibNoSpecDTO {
   @ApiProperty({ type: String, nullable: true })
   @IsNullable()
   @IsString()

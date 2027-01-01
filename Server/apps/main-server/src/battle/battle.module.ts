@@ -42,6 +42,7 @@ import { MatchScheduleRepoImpl } from './infrastructure/adapter/database/repo/ma
 import { ParticipantRepoImpl } from './infrastructure/adapter/database/repo/participant.repo.impl'
 import { PhaseRepoImpl } from './infrastructure/adapter/database/repo/phase.repo.impl'
 import { ArenaSchemaController } from './presentation/controller/arena-schema.controller'
+import { BoardController } from './presentation/controller/board.controller'
 import { FormatController } from './presentation/controller/format.controller'
 import { GradeSchemaController } from './presentation/controller/grade-schema.controller'
 import { ParticipantController } from './presentation/controller/participant.controller'
@@ -97,6 +98,7 @@ const repos = [
     GradeSchemaController,
     ScheduleController,
     ArenaSchemaController,
+    BoardController,
     ParticipantController
   ],
   exports: [...repos]

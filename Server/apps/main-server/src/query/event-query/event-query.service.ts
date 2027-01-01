@@ -13,7 +13,10 @@ export class EventQueryService {
       status: event.status,
       type: event.type,
       style: event.style,
-      bibNo: event.bibNoSpec
+      // 列表接口历史上叫 bibNo，详情接口叫 bibNoSpec；两个都返回，前端不用再按接口区分
+      bibNo: event.bibNoSpec,
+      bibNoSpec: event.bibNoSpec,
+      matchId: event.matchId
     }))
   }
 
@@ -28,7 +31,9 @@ export class EventQueryService {
       status: result.status,
       type: result.type,
       style: result.style,
-      bibNoSpec: result.bibNoSpec
+      bibNo: result.bibNoSpec,
+      bibNoSpec: result.bibNoSpec,
+      matchId: result.matchId
     }
   }
 }

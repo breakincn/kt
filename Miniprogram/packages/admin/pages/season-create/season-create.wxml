@@ -23,6 +23,40 @@
         />
       </view>
       <view class="field">
+        <text class="field-label">赛季开始 *</text>
+        <view class="inline-row">
+          <picker class="flex-1" mode="date" value="{{form.startFromDate}}" data-field="startFromDate" bindchange="onDateChange">
+            <view class="picker-box">
+              <text>{{form.startFromDate || '选择日期'}}</text>
+              <text class="picker-arrow">▾</text>
+            </view>
+          </picker>
+          <picker class="flex-1" mode="time" value="{{form.startFromTime}}" data-field="startFromTime" bindchange="onTimeChange">
+            <view class="picker-box">
+              <text>{{form.startFromTime || '选择时间'}}</text>
+              <text class="picker-arrow">▾</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">赛季结束 *</text>
+        <view class="inline-row">
+          <picker class="flex-1" mode="date" value="{{form.endAtDate}}" data-field="endAtDate" bindchange="onDateChange">
+            <view class="picker-box">
+              <text>{{form.endAtDate || '选择日期'}}</text>
+              <text class="picker-arrow">▾</text>
+            </view>
+          </picker>
+          <picker class="flex-1" mode="time" value="{{form.endAtTime}}" data-field="endAtTime" bindchange="onTimeChange">
+            <view class="picker-box">
+              <text>{{form.endAtTime || '选择时间'}}</text>
+              <text class="picker-arrow">▾</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+      <view class="field">
         <text class="field-label">LOGO 图片链接</text>
         <input
           class="input"

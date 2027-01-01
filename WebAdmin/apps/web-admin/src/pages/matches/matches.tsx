@@ -1,5 +1,22 @@
-import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, DatePicker, Form, Image, Input, Modal, Select, Space, Table, Tag, Tooltip, Typography, message } from 'antd'
+import { DeleteOutlined, EditOutlined, FileTextOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  DatePicker,
+  Form,
+  Image,
+  Input,
+  Modal,
+  Popconfirm,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
@@ -8,7 +25,7 @@ import { api } from '../../apis/client'
 import type { CreateMatchPayload, Match, Season } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { MATCH_VISUAL_RECOMMENDED, MATCH_VISUAL_SLOTS } from '../../components/display-slots'
-import { formatDateTime, matchStatusLabel, resolveMatchStatus } from '../../utils/format'
+import { errorText, formatDateTime, matchStatusLabel, resolveMatchStatus } from '../../utils/format'
 
 const PAGE_SIZE = 20
 
@@ -19,10 +36,6 @@ type MatchFormValues = {
   competitionEndAt: Dayjs
   address?: string
   seasonId?: string
-}
-
-function errorText(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -42,8 +55,9 @@ function matchVisual(record: Match): string | null {
 }
 
 export const MatchesPage = () => {
-  const [messageApi, contextHolder] = message.useMessage()
+  const { message } = App.useApp()
   const [form] = Form.useForm<MatchFormValues>()
+  const [introForm] = Form.useForm<{ content: string }>()
   const [items, setItems] = useState<Match[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -55,6 +69,9 @@ export const MatchesPage = () => {
   const [seasonsLoading, setSeasonsLoading] = useState(false)
   // null 表示新建，有值表示编辑该赛事
   const [editing, setEditing] = useState<Match | null>(null)
+  const [introTarget, setIntroTarget] = useState<Match | null>(null)
+  const [introOpen, setIntroOpen] = useState(false)
+  const [introSaving, setIntroSaving] = useState(false)
 
   const load = useCallback(
     async (currentPage: number, name: string) => {
@@ -70,12 +87,12 @@ export const MatchesPage = () => {
         setTotal(res?.pagination?.total || 0)
         setPage(currentPage)
       } catch (err) {
-        messageApi.error(errorText(err, '加载赛事失败'))
+        message.error(errorText(err, '加载赛事失败'))
       } finally {
         setLoading(false)
       }
     },
-    [messageApi]
+    [message]
   )
 
   useEffect(() => {
@@ -147,19 +164,61 @@ export const MatchesPage = () => {
       }
       if (editing) {
         await api.updateMatch(editing.id, payload)
-        messageApi.success('赛事已更新')
+        message.success('赛事已更新')
       } else {
         await api.createMatch(payload)
-        messageApi.success('赛事已创建')
+        message.success('赛事已创建')
       }
       setOpen(false)
       form.resetFields()
       // 编辑留在当前页，新建回到第一页
       load(editing ? page : 1, keyword)
     } catch (err) {
-      messageApi.error(errorText(err, editing ? '更新赛事失败' : '创建赛事失败'))
+      message.error(errorText(err, editing ? '更新赛事失败' : '创建赛事失败'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const onDelete = async (record: Match) => {
+    try {
+      await api.deleteMatch(record.id)
+      message.success('赛事已删除')
+      load(page, keyword)
+    } catch (err) {
+      message.error(errorText(err, '删除赛事失败'))
+    }
+  }
+
+  const openIntroduction = async (record: Match) => {
+    setIntroTarget(record)
+    introForm.resetFields()
+    setIntroOpen(true)
+    try {
+      const res = await api.getMatchIntroduction(record.id)
+      introForm.setFieldsValue({ content: res?.content || '' })
+    } catch (err) {
+      message.error(errorText(err, '加载介绍失败'))
+    }
+  }
+
+  const onSaveIntroduction = async () => {
+    if (!introTarget) return
+    let values: { content: string }
+    try {
+      values = await introForm.validateFields()
+    } catch {
+      return
+    }
+    setIntroSaving(true)
+    try {
+      await api.saveMatchIntroduction(introTarget.id, values.content)
+      message.success('介绍已保存')
+      setIntroOpen(false)
+    } catch (err) {
+      message.error(errorText(err, '保存介绍失败'))
+    } finally {
+      setIntroSaving(false)
     }
   }
 
@@ -219,26 +278,43 @@ export const MatchesPage = () => {
     {
       title: '操作',
       key: 'actions',
-      width: 100,
+      width: 240,
       fixed: 'right',
-      render: (_, record) =>
-        isEditable(record) ? (
-          <Tooltip title='修改名称、时间、地址、所属赛季与宣传图'>
-            <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-              编辑
+      render: (_, record) => (
+        <Space>
+          {isEditable(record) ? (
+            <Tooltip title='修改名称、时间、地址、所属赛季与宣传图'>
+              <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+                编辑
+              </Button>
+            </Tooltip>
+          ) : (
+            <Tooltip title='赛事已开始或已结束，服务端不允许再修改时间与所属赛季'>
+              <Typography.Text type='secondary'>不可编辑</Typography.Text>
+            </Tooltip>
+          )}
+          <Button type='link' size='small' icon={<FileTextOutlined />} onClick={() => openIntroduction(record)}>
+            介绍
+          </Button>
+          <Popconfirm
+            title='删除该赛事'
+            description='赛事下的项目、官员、瞬间、报名、赛制与赛程都会一并删除，且不可恢复，确定继续？'
+            okText='删除'
+            okButtonProps={{ danger: true }}
+            cancelText='取消'
+            onConfirm={() => onDelete(record)}
+          >
+            <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+              删除
             </Button>
-          </Tooltip>
-        ) : (
-          <Tooltip title='赛事已开始或已结束，服务端不允许再修改时间与所属赛季'>
-            <Typography.Text type='secondary'>不可编辑</Typography.Text>
-          </Tooltip>
-        )
+          </Popconfirm>
+        </Space>
+      )
     }
   ]
 
   return (
     <>
-      {contextHolder}
       <Card
         title='赛事管理'
         extra={
@@ -349,6 +425,29 @@ export const MatchesPage = () => {
               loading={seasonsLoading}
               options={seasons.map((season) => ({ value: season.id, label: season.name || '未命名赛季' }))}
             />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`赛事介绍 · ${introTarget?.name || ''}`}
+        open={introOpen}
+        onCancel={() => setIntroOpen(false)}
+        onOk={onSaveIntroduction}
+        okText='保存介绍'
+        cancelText='取消'
+        confirmLoading={introSaving}
+        destroyOnClose
+        width={640}
+      >
+        <Form form={introForm} layout='vertical' preserve={false}>
+          <Form.Item
+            label='介绍内容'
+            name='content'
+            rules={[{ required: true, message: '请输入介绍内容' }]}
+            extra='小程序端赛事详情页展示的文案'
+          >
+            <Input.TextArea rows={8} placeholder='输入赛事简介、赛程安排、参赛说明等' />
           </Form.Item>
         </Form>
       </Modal>

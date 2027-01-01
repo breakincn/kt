@@ -6,10 +6,9 @@ import { Type } from 'class-transformer'
 import {
   ArrayNotEmpty,
   IsArray,
-  IsDateString,
   IsEnum,
+  IsInt,
   IsNotEmpty,
-  IsNumber,
   IsObject,
   IsString,
   ValidateNested
@@ -33,7 +32,8 @@ class SectionDTO {
 
   @ApiProperty({ type: Number })
   @IsNotEmpty()
-  @IsNumber()
+  @IsInt()
+  @Type(() => Number)
   cypher: number
 }
 
@@ -52,6 +52,7 @@ class ArenaSchemaDTO {
       }
     }
   })
+  @IsArray()
   referees: string[][]
 }
 
@@ -61,22 +62,24 @@ class SchedulePlanDTO {
   @IsString()
   id: string | null
 
+  // 注意：这里不能叠加 @IsDateString()。全局 ValidationPipe 开了 transform，
+  // @TransformDateStrToDate() 会先把字符串转成 Date，校验时拿到的已经是 Date 对象，
+  // isDateString(Date) 恒为 false，会导致任何非空时间都被判 400。
   @ApiProperty({ type: String, nullable: true })
   @IsNullable()
-  @IsDateString()
   @TransformDateStrToDate()
   expectedStartFrom: Date | null
 
   @ApiProperty({ type: String, nullable: true })
   @IsNullable()
-  @IsDateString()
   @TransformDateStrToDate()
   expectedEndAt: Date | null
 
   @ApiProperty({ type: [SectionDTO] })
   @ArrayNotEmpty()
   @IsArray()
-  @ValidateNested()
+  @ValidateNested({ each: true })
+  @Type(() => SectionDTO)
   sections: SectionDTO[]
 
   @ApiProperty({ type: ArenaSchemaDTO, nullable: true })
@@ -91,6 +94,7 @@ export class CreateScheduleBodyDTO {
   @ApiProperty({ type: [SchedulePlanDTO] })
   @ArrayNotEmpty()
   @IsArray()
-  @ValidateNested()
+  @ValidateNested({ each: true })
+  @Type(() => SchedulePlanDTO)
   plans: SchedulePlanDTO[]
 }

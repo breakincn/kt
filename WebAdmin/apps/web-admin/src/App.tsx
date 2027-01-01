@@ -4,9 +4,19 @@ import zhCN from 'antd/locale/zh_CN'
 import { useContext } from 'react'
 import { Navigate, RouterProvider, createHashRouter } from 'react-router-dom'
 import { UserContext, UserProvider } from './hooks/user-provider/user-provider'
+import { ActivitiesPage } from './pages/activities/activities'
+import { ApplicationsPage } from './pages/applications/applications'
+import { ArenaSchemasPage } from './pages/arena-schemas/arena-schemas'
+import { BoardsPage } from './pages/boards/boards'
+import { EventsPage } from './pages/events/events'
+import { FormatsPage } from './pages/formats/formats'
+import { GradeSchemasPage } from './pages/grade-schemas/grade-schemas'
 import { Login } from './pages/login/login'
 import { MatchesPage } from './pages/matches/matches'
+import { MomentsPage } from './pages/moments/moments'
+import { OfficialsPage } from './pages/officials/officials'
 import { Root } from './pages/root/root'
+import { SchedulesPage } from './pages/schedules/schedules'
 import { SeasonsPage } from './pages/seasons/seasons'
 import { ThemeProvider, useThemeMode } from './theme/theme-provider'
 
@@ -31,6 +41,46 @@ const router = createHashRouter([
       {
         path: 'matches',
         element: <MatchesPage />
+      },
+      {
+        path: 'events',
+        element: <EventsPage />
+      },
+      {
+        path: 'officials',
+        element: <OfficialsPage />
+      },
+      {
+        path: 'moments',
+        element: <MomentsPage />
+      },
+      {
+        path: 'activities',
+        element: <ActivitiesPage />
+      },
+      {
+        path: 'applications',
+        element: <ApplicationsPage />
+      },
+      {
+        path: 'formats',
+        element: <FormatsPage />
+      },
+      {
+        path: 'schedules',
+        element: <SchedulesPage />
+      },
+      {
+        path: 'arena-schemas',
+        element: <ArenaSchemasPage />
+      },
+      {
+        path: 'boards',
+        element: <BoardsPage />
+      },
+      {
+        path: 'grade-schemas',
+        element: <GradeSchemasPage />
       },
       {
         path: '*',

@@ -2,6 +2,7 @@ import { IsNullable } from '../../../shared/utils/validate-and-translate/is-null
 import { GradeTypeEnum } from '../../type/grade-type.enum'
 import { PhaseTypeEnum } from '../../type/phase-type.enum'
 import { ApiExtraModels, ApiProperty, getSchemaPath } from '@nestjs/swagger'
+import { Type } from 'class-transformer'
 import {
   ArrayNotEmpty,
   IsArray,
@@ -144,5 +145,7 @@ export class CreateFormatBodyDTO {
   @ArrayNotEmpty()
   @IsArray()
   @ValidateNested({ each: true })
+  // 没有 @Type 时 class-validator 不知道数组元素类型，@ValidateNested({ each: true }) 不会校验任何元素
+  @Type(() => PlanDTO)
   plans: PlanDTO[]
 }

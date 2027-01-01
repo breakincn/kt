@@ -211,10 +211,30 @@ test('official, event and season payloads normalize input', () => {
   })
   assert.equal(admin.validateEventForm({ name: 'x', startNo: '10', endNo: '1' }), '号段起始不能大于结束')
 
-  assert.deepEqual(admin.buildSeasonPayload({ name: ' 2026 赛季 ', logo: '', visual: 'https://x/y.png' }), {
-    name: '2026 赛季',
+  assert.deepEqual(
+    admin.buildSeasonPayload({
+      name: ' 2026 赛季 ',
+      logo: '',
+      visual: 'https://x/y.png',
+      startFromDate: '2026-01-01',
+      startFromTime: '09:00',
+      endAtDate: '2026-12-31',
+      endAtTime: '18:00'
+    }),
+    {
+      name: '2026 赛季',
+      logo: null,
+      visual: 'https://x/y.png',
+      startFrom: '2026-01-01T09:00:00',
+      endAt: '2026-12-31T18:00:00'
+    }
+  )
+  assert.deepEqual(admin.buildSeasonPayload({ name: 'x' }), {
+    name: 'x',
     logo: null,
-    visual: 'https://x/y.png'
+    visual: null,
+    startFrom: '',
+    endAt: ''
   })
 })
 

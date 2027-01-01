@@ -1,7 +1,7 @@
 import { GradeTypeEnum } from '../../type/grade-type.enum'
 import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsEnum, IsNotEmpty, IsNumber, IsString, ValidateNested } from 'class-validator'
+import { ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsNumber, IsString, ValidateNested } from 'class-validator'
 
 class DimensionDTO {
   @ApiProperty({ type: String })
@@ -28,7 +28,10 @@ export class GradeSchemaBodyDTO {
 
   @ApiProperty({ type: [DimensionDTO] })
   @IsNotEmpty()
-  @ValidateNested()
+  @IsArray()
+  @ArrayNotEmpty()
+  // 数组必须加 each: true，否则只校验「数组本身」而不校验每个维度
+  @ValidateNested({ each: true })
   @Type(() => DimensionDTO)
   dimensions: DimensionDTO[]
 }

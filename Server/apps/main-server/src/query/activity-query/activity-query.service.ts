@@ -1,6 +1,6 @@
 import { DateTimeHelper } from '../../shared/utils/date/date-time-helper'
 import { ActivityQueryRepo } from './activity-query.repo'
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 
 @Injectable()
 export class ActivityQueryService {
@@ -8,6 +8,8 @@ export class ActivityQueryService {
 
   public async getActivityById(activityId: string) {
     const result = (await this.activityQueryRepo.getActivityById(activityId)) as any
+    // 查不到时原先直接给 undefined 赋字段，会抛 TypeError 变成 500
+    if (!result) throw new NotFoundException('报名活动不存在')
     result.registrationDateSpan = {
       startFrom: new DateTimeHelper(result.registrationStartFrom).formatToLocalDateTimeString(),
       endAt: new DateTimeHelper(result.registrationEndAt).formatToLocalDateTimeString()

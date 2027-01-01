@@ -1,9 +1,8 @@
-import { IsPublicApi } from '../../../user/infrastructure/decorators/is-public-api.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { ArenaService } from '../../application/service/arena.service'
 import { BoardBodyDTO } from '../dto/board.body.dto'
-import { Body, Controller, Get, Param, Patch, Post, Request } from '@nestjs/common'
+import { Body, Controller, Delete, Get, Param, Patch, Post, Request } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Request as ExpressRequest } from 'express'
 
@@ -17,9 +16,13 @@ export class BoardController {
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
   @Post('/matches/:matchId/boards')
-  public async addBoard(@Param('matchId') matchId: string, @Body() body: BoardBodyDTO, @Request() req: ExpressRequest) {
+  public async addBoard(
+    @Param('matchId') matchId: string,
+    @Body() body: BoardBodyDTO,
+    @Request() req: ExpressRequest
+  ) {
     const tenantId = req.session.tenantId!
-    await this.boardService.addBoard(tenantId, matchId, body.name)
+    return this.boardService.addBoard(tenantId, matchId, body.name)
   }
 
   @ApiTags('tenant-admin')
@@ -43,8 +46,27 @@ export class BoardController {
   @ApiResponse({ status: 200 })
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
-  @Post('/matches/:matchId/boards/:boardId')
+  @Delete('/matches/:matchId/boards/:boardId')
   public async deleteBoard(
+    @Param('matchId') matchId: string,
+    @Param('boardId') boardId: string,
+    @Request() req: ExpressRequest
+  ) {
+    const tenantId = req.session.tenantId!
+    await this.boardService.deleteBoard(tenantId, matchId, boardId)
+  }
+
+  /**
+   * 历史路由：删除屏幕原本挂在 POST 上，保留为别名避免旧客户端 404。
+   * 新代码请用 DELETE。
+   */
+  @ApiTags('tenant-admin')
+  @ApiOperation({ summary: '删除屏幕（兼容旧路由，等价于 DELETE）' })
+  @ApiResponse({ status: 200 })
+  @ApiBearerAuth()
+  @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @Post('/matches/:matchId/boards/:boardId')
+  public async deleteBoardLegacy(
     @Param('matchId') matchId: string,
     @Param('boardId') boardId: string,
     @Request() req: ExpressRequest
@@ -56,10 +78,12 @@ export class BoardController {
   @ApiTags('tenant-admin')
   @ApiOperation({ summary: '获取所有屏幕' })
   @ApiResponse({ status: 200 })
-  @IsPublicApi()
+  @ApiBearerAuth()
+  @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
   @Get('/matches/:matchId/boards')
   public async getBoards(@Param('matchId') matchId: string, @Request() req: ExpressRequest) {
     const tenantId = req.session.tenantId!
-    await this.boardService.getBoards(tenantId, matchId)
+    // 旧实现漏了 return，接口永远返回空
+    return this.boardService.getBoards(tenantId, matchId)
   }
 }

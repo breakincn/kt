@@ -29,6 +29,13 @@
       "when": 1798516013114,
       "tag": "0003_sad_goblin_queen",
       "breakpoints": false
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1798770660713,
+      "tag": "0004_lazy_power_pack",
+      "breakpoints": false
     }
   ]
 }

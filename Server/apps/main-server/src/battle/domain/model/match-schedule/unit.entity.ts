@@ -111,4 +111,23 @@ export class Unit extends AggregateRoot {
   setRunning() {
     this._status = new RunningStatus(RunningStatusEnum.RUNNING)
   }
+
+  /**
+   * 编排阶段修改已有单元。仅「未生成场次」的单元允许改，
+   * 已开跑/已结束的单元改阶段会与已生成的场次、裁判编排冲突。
+   */
+  changePlanTo(plan: {
+    index: number
+    expectedStartFrom: Date | null
+    expectedEndAt: Date | null
+    sections: Section[]
+    arenaSchema: ArenaSchema | null
+  }) {
+    if (!this.isNew()) throw new Error('单元已生成场次，不能修改')
+    this._index = plan.index
+    this._expectedStartFrom = plan.expectedStartFrom
+    this._expectedEndAt = plan.expectedEndAt
+    this._sections = plan.sections
+    this._arenaSchema = plan.arenaSchema
+  }
 }

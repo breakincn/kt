@@ -68,8 +68,9 @@ export class ApplicationController {
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
   @Get('/applications/:applicationId')
-  public async getApplication(@Param('applicationId') applicationId: string) {
-    return await this.queryService.getApplicationById(applicationId)
+  public async getApplication(@Param('applicationId') applicationId: string, @Request() req: ExpressRequest) {
+    const tenantId = req.session.tenantId!
+    return await this.queryService.getApplicationById(applicationId, tenantId)
   }
 
   @ApiTags('tenant-admin')
@@ -78,8 +79,9 @@ export class ApplicationController {
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
   @Post('/applications/:applicationId/approve')
-  public async approveApplication(@Param('applicationId') applicationId: string) {
-    await this.applicationService.approveApplications([applicationId])
+  public async approveApplication(@Param('applicationId') applicationId: string, @Request() req: ExpressRequest) {
+    const tenantId = req.session.tenantId!
+    await this.applicationService.approveApplications(tenantId, [applicationId])
   }
 
   @ApiTags('tenant-admin')
@@ -88,8 +90,9 @@ export class ApplicationController {
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
   @Post('/applications/:applicationId/reject')
-  public async rejectApplication(@Param('applicationId') applicationId: string) {
-    await this.applicationService.rejectApplications([applicationId])
+  public async rejectApplication(@Param('applicationId') applicationId: string, @Request() req: ExpressRequest) {
+    const tenantId = req.session.tenantId!
+    await this.applicationService.rejectApplications(tenantId, [applicationId])
   }
 
   @ApiTags('tenant-admin')
@@ -98,7 +101,8 @@ export class ApplicationController {
   @ApiBearerAuth()
   @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN, UserRoleTypeEnum.CHECK_IN)
   @Post('/applications/:applicationId/check-in')
-  public async checkIn(@Param('applicationId') applicationId: string) {
-    await this.applicationService.checkInApplications([applicationId])
+  public async checkIn(@Param('applicationId') applicationId: string, @Request() req: ExpressRequest) {
+    const tenantId = req.session.tenantId!
+    await this.applicationService.checkInApplications(tenantId, [applicationId])
   }
 }

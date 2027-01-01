@@ -17,6 +17,8 @@ type ImageUrlFieldProps = {
   label: string
   placeholder?: string
   extra?: string
+  /** 必填时提示「请上传或填写图片链接」 */
+  required?: boolean
   /**
    * 该图片在小程序端的展示位。传入后会出现「裁剪」按钮，
    * 运营可按展示位比例裁剪，避免小程序 aspectFill 居中裁掉主体。
@@ -45,7 +47,7 @@ function errorText(err: unknown, fallback: string): string {
  * 图片字段：既能点「上传图片」直接传本地文件（服务端转存到云托管对象存储），
  * 也能手动填已有链接，还能按小程序展示位比例裁剪。上传/裁剪成功后自动回填链接。
  */
-export const ImageUrlField = ({ name, label, placeholder, extra, slots, recommend }: ImageUrlFieldProps) => {
+export const ImageUrlField = ({ name, label, placeholder, extra, required, slots, recommend }: ImageUrlFieldProps) => {
   // 用 App.useApp() 拿到的 message 会跟随 ConfigProvider 的深浅色主题（静态 message 不会）
   const { message } = App.useApp()
   const form = Form.useFormInstance()
@@ -108,7 +110,14 @@ export const ImageUrlField = ({ name, label, placeholder, extra, slots, recommen
 
   return (
     <>
-      <Form.Item label={label} name={name} extra={extra} style={{ marginBottom: 8 }}>
+      <Form.Item
+        label={label}
+        name={name}
+        extra={extra}
+        style={{ marginBottom: 8 }}
+        required={required}
+        rules={required ? [{ required: true, message: '请上传或填写图片链接' }] : undefined}
+      >
         <Input placeholder={placeholder || 'https://example.com/image.png'} allowClear />
       </Form.Item>
       {recommend ? (

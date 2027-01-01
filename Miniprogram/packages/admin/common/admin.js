@@ -579,7 +579,9 @@ function buildSeasonPayload(form) {
   return {
     name: String(form.name || '').trim(),
     logo: String(form.logo || '').trim() || null,
-    visual: String(form.visual || '').trim() || null
+    visual: String(form.visual || '').trim() || null,
+    startFrom: toIsoDateTime(form.startFromDate, form.startFromTime),
+    endAt: toIsoDateTime(form.endAtDate, form.endAtTime)
   }
 }
 

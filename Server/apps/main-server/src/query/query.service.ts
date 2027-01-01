@@ -137,8 +137,8 @@ export class QueryService {
     return await this.applicationQueryService.getApplicationsByActivityId(activityId, tenantId)
   }
 
-  async getApplicationById(applicationId: string) {
-    return await this.applicationQueryService.getApplicationById(applicationId)
+  async getApplicationById(applicationId: string, tenantId: string) {
+    return await this.applicationQueryService.getApplicationById(applicationId, tenantId)
   }
 
   async getGradeSchemaList(tenantId: string) {

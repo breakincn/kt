@@ -340,6 +340,8 @@ CREATE TABLE `seasons` (
 	`name` varchar(255) NOT NULL,
 	`logoPath` varchar(255),
 	`visualPath` varchar(255),
+	`startFrom` datetime,
+	`endAt` datetime,
 	`tenantId` varchar(40) NOT NULL,
 	`createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`updatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

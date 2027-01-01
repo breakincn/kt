@@ -10,7 +10,7 @@ import { MatchFactory } from '../../domain/factory/match.factory'
 import { IntroductionRepo } from '../../domain/port/introduction.repo'
 import { MatchRepo } from '../../domain/port/match.repo'
 import { IntroductionTypeEnum } from '../../types/introduction-type.enum'
-import { Inject, Injectable } from '@nestjs/common'
+import { BadRequestException, Inject, Injectable } from '@nestjs/common'
 import { EventPublisher } from '@nestjs/cqrs'
 
 @Injectable()
@@ -106,12 +106,17 @@ export class MatchService {
   ) {
     const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
     if (!match) throw new MatchNoFoundException()
-    if (match.isFinished()) throw new Error('Cannot change finished match.')
-    match.seasonId = props.seasonId ? new ID(props.seasonId) : null
-    match.name = new Text(props.name)
-    match.visual = props.visual ? new Photo(props.visual) : null
-    match.location = props.location ? new Location(props.location.coordinate, props.location.address) : null
-    match.competitionDate = new DateTimeSpan(props.competitionStartFrom, props.competitionEndAt)
+    try {
+      if (match.isFinished()) throw new Error('Cannot change finished match.')
+      match.seasonId = props.seasonId ? new ID(props.seasonId) : null
+      match.name = new Text(props.name)
+      match.visual = props.visual ? new Photo(props.visual) : null
+      match.location = props.location ? new Location(props.location.coordinate, props.location.address) : null
+      match.competitionDate = new DateTimeSpan(props.competitionStartFrom, props.competitionEndAt)
+    } catch (error) {
+      // 领域层用普通 Error 表达「赛事已开始/已结束不可改」，直接冒泡会变成 500
+      throw new BadRequestException(MatchService.toReadableMessage(error))
+    }
     await this.matchRepo.save(match)
   }
 
@@ -126,5 +131,19 @@ export class MatchService {
     const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
     if (!match) throw new MatchNoFoundException()
     await this.matchRepo.delete(match)
+  }
+
+  private static toReadableMessage(error: unknown): string {
+    const message = error instanceof Error ? error.message : ''
+    switch (message) {
+      case 'Cannot change finished match.':
+        return '赛事已结束，不能再修改'
+      case 'Match is already started or finished, cannot change season':
+        return '赛事已开始或已结束，不能再修改所属赛季'
+      case 'Match is already started or finished, cannot change competition date':
+        return '赛事已开始或已结束，不能再修改比赛时间'
+      default:
+        return message || '修改赛事失败'
+    }
   }
 }

@@ -14,7 +14,9 @@ export class SeasonMapper {
       name: po.name,
       tenantId: po.tenantId,
       logoUrlOrPath: po.logoPath ?? null,
-      visualUrlOrPath: po.visualPath ?? null
+      visualUrlOrPath: po.visualPath ?? null,
+      startFrom: po.startFrom ?? null,
+      endAt: po.endAt ?? null
     })
   }
 
@@ -24,7 +26,9 @@ export class SeasonMapper {
       name: season.name.content,
       tenantId: season.tenantId.value,
       logoPath: season.logo?.path ?? null,
-      visualPath: season.visual?.path ?? null
+      visualPath: season.visual?.path ?? null,
+      startFrom: season.seasonDate?.startFrom ?? null,
+      endAt: season.seasonDate?.endAt ?? null
     }
   }
 }

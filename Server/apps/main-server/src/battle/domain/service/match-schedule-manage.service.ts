@@ -1,12 +1,15 @@
 import { PhaseAliasEnum } from '../../type/phase-alias.enum'
 import { PhaseTypeEnum } from '../../type/phase-type.enum'
 import { UnitFactory } from '../factory/unit.factory'
+import { ArenaSchema } from '../model/match-schedule/arena-schema.vo'
 import { MatchSchedule } from '../model/match-schedule/match-schedule.entity'
 import { Section } from '../model/match-schedule/section.entity'
 import { Unit } from '../model/match-schedule/unit.entity'
 import { Format } from '../model/phase/format.entity'
 import { Phase } from '../model/phase/phase.entity'
 import { FormatRepo } from '../repo/format.repo'
+import { Text } from '../../../shared/ddd/value-objects/text.vo'
+import ID from '../../../shared/ddd/value-objects/identifier.vo'
 import { Inject, Injectable } from '@nestjs/common'
 
 @Injectable()
@@ -35,6 +38,30 @@ export class MatchScheduleManageService {
       let newUnit: Unit
       if (plan.id) {
         const existedUnit = await this.getExistsUnitById(existsUnits, plan.id)
+        // 旧实现命中已有单元就直接复用，编排里改的时间/阶段/舞台方案全部被丢弃，
+        // 后台「保存赛程」对已有单元等于没生效。这里显式把编排写回单元。
+        existedUnit.changePlanTo({
+          index,
+          expectedStartFrom: plan.expectedStartFrom,
+          expectedEndAt: plan.expectedEndAt,
+          sections: plan.sections.map(
+            (section, sectionIndex) =>
+              new Section(
+                section.id ? new ID(section.id) : ID.generate(),
+                sectionIndex,
+                new ID(section.phaseId),
+                existedUnit.id,
+                section.alias,
+                section.cypher
+              )
+          ),
+          arenaSchema: plan.arenaSchema
+            ? new ArenaSchema(
+                new Text(plan.arenaSchema.name),
+                plan.arenaSchema.referees.map((group) => group.map((id) => new ID(id)))
+              )
+            : null
+        })
         newUnit = existedUnit
       } else {
         newUnit = await this.unitFactory.create({

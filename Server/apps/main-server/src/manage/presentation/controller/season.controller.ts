@@ -83,7 +83,7 @@ export class SeasonController {
     const tenantId = req.session.tenantId!
     const logo = dto.logo ?? null
     const visual = dto.visual ?? null
-    const props = { name: dto.name, logo, visual }
+    const props = { name: dto.name, logo, visual, startFrom: dto.startFrom, endAt: dto.endAt }
     await this.seasonService.createSeason(tenantId, props)
   }
 
@@ -101,7 +101,7 @@ export class SeasonController {
     const tenantId = req.session.tenantId!
     const logo = dto.logo ?? null
     const visual = dto.visual ?? null
-    const props = { name: dto.name, logo, visual }
+    const props = { name: dto.name, logo, visual, startFrom: dto.startFrom, endAt: dto.endAt }
     await this.seasonService.updateSeason(tenantId, seasonId, props)
   }
 
