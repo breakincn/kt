@@ -1,6 +1,6 @@
-import { LogoutOutlined } from '@ant-design/icons'
+import { LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
 import { DefaultFooter, MenuDataItem, ProLayout, ProSettings } from '@ant-design/pro-components'
-import { Dropdown, message } from 'antd'
+import { Button, Dropdown, message, theme } from 'antd'
 import { useContext, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import bgLayer1 from '../../assets/background-layer-1.png'
@@ -15,6 +15,10 @@ import { useThemeMode } from '../../theme/theme-provider'
 import { ROLE_LABELS } from '../../utils/format'
 import defaultProps, { MenuRoute } from './defaultProps'
 import './root.css'
+
+const SIDER_WIDTH = 260
+// 头部 logo 区块左右各有 16px 外边距，减去后折叠按钮的右缘正好对齐侧栏右边缘
+const SIDER_HEADER_ROW_WIDTH = SIDER_WIDTH - 32
 
 // 背景装饰图是浅色插画，仅在浅色模式下展示，避免深色模式下出现亮块
 const BG_LAYOUT_IMAGES = [
@@ -43,6 +47,8 @@ export const Root = () => {
   const { mode } = useThemeMode()
   // 深色模式下 ProLayout 同步切到暗色算法（头部、侧栏、菜单跟随 antd 暗色 token）
   const isDark = mode === 'dark'
+  const { token } = theme.useToken()
+  const [siderCollapsed, setSiderCollapsed] = useState(false)
 
   const settings: ProSettings | undefined = {
     fixSiderbar: true,
@@ -85,8 +91,37 @@ export const Root = () => {
           {...defaultProps}
           {...settings}
           navTheme={isDark ? 'realDark' : 'light'}
-          siderWidth={260}
+          siderWidth={SIDER_WIDTH}
           siderMenuType='sub'
+          collapsed={siderCollapsed}
+          onCollapse={setSiderCollapsed}
+          collapsedButtonRender={false}
+          headerTitleRender={(logo, title) => (
+            <div className='sider-header-row' style={{ width: SIDER_HEADER_ROW_WIDTH }}>
+              <a>
+                {logo}
+                {title}
+              </a>
+              <Button
+                type='text'
+                style={{
+                  width: 28,
+                  height: 28,
+                  padding: 0,
+                  borderRadius: 6,
+                  border: `1px solid ${token.colorBorder}`
+                }}
+                icon={siderCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                title={siderCollapsed ? '展开侧边栏' : '收起侧边栏'}
+                aria-label={siderCollapsed ? '展开侧边栏' : '收起侧边栏'}
+                onClick={(event) => {
+                  // 头部 logo 区块整体绑定了跳转，折叠按钮不能触发它
+                  event.stopPropagation()
+                  setSiderCollapsed((collapsed) => !collapsed)
+                }}
+              />
+            </div>
+          )}
           logo={ktjwLogo}
           style={{ height: '100vh', minHeight: '800px' }}
           actionsRender={() => [<ThemeToggle key='theme-toggle' />]}
