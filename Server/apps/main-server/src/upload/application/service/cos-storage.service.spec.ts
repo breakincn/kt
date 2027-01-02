@@ -1,5 +1,5 @@
 import { CosStorageService } from './cos-storage.service'
-import { ConfigService } from '@thunderbolt-breaking/config'
+import { ConfigService } from '@kaitiao-breaking/config'
 import Axios from 'axios'
 import COS from 'cos-nodejs-sdk-v5'
 

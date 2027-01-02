@@ -37,7 +37,7 @@ import { SubAccountController } from './presentation/controller/sub-account.cont
 import { TenantController } from './presentation/controller/tenant.controller'
 import { TenantsController } from './presentation/controller/tenants.controller'
 import { UsersController } from './presentation/controller/users.controller'
-import { ConfigService } from '@thunderbolt-breaking/config'
+import { ConfigService } from '@kaitiao-breaking/config'
 import { HttpModule } from '@nestjs/axios'
 import { Module } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
@@ -87,7 +87,7 @@ const caches = [SessionCache, RefreshTokenCache]
       global: true,
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get('jwt.secret') || 'thunderbolt breaking system secret'
+        secret: configService.get('jwt.secret') || 'kaitiao breaking system secret'
       })
     })
   ],

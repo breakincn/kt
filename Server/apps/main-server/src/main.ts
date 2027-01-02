@@ -6,7 +6,7 @@ import { RedisStreamAdapter } from './socket/adapters/redis-stream.adapter'
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common'
 import { HttpAdapterHost, NestFactory } from '@nestjs/core'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
-import { ConfigService } from '@thunderbolt-breaking/config'
+import { ConfigService } from '@kaitiao-breaking/config'
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -71,8 +71,8 @@ function setupSwagger(app: INestApplication, configService: ConfigService) {
   if (expose) {
     const appVersion = configService.get('APP_VERSION')
     const config = new DocumentBuilder()
-      .setTitle('THUNDERBOLT BREAKING API')
-      .setDescription('Thunderbolt Breaking Match Management System API')
+      .setTitle('KAITIAO BREAKING API')
+      .setDescription('Kaitiao Breaking Match Management System API')
       .setVersion(appVersion)
       .addBearerAuth()
       .addGlobalParameters({

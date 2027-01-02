@@ -1,6 +1,6 @@
 import { HttpService } from '@nestjs/axios'
 import { Injectable } from '@nestjs/common'
-import { ConfigService } from '@thunderbolt-breaking/config'
+import { ConfigService } from '@kaitiao-breaking/config'
 
 type Code2SessionResponse = {
   openid?: string

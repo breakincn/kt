@@ -4,7 +4,7 @@ import { TransactionalAdapterKysely } from '@nestjs-cls/transactional-adapter-ky
 import { CACHE_MANAGER, CacheModule } from '@nestjs/cache-manager'
 import { Logger, Module, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common'
 import { ModuleRef } from '@nestjs/core'
-import { ConfigModule, ConfigService } from '@thunderbolt-breaking/config'
+import { ConfigModule, ConfigService } from '@kaitiao-breaking/config'
 import { Cache } from 'cache-manager'
 import { RedisStore, redisStore } from 'cache-manager-ioredis-yet'
 import dayjs from 'dayjs'

@@ -1,10 +1,10 @@
 # 开跳街舞赛事系统 选手端小程序（原生微信小程序）
 
-把 Thunderbolt 原有的 Flutter 选手端（`thunderbolt_app`）按**微信小程序原生**（WXML / WXSS / JS）重写，直接对接 Thunderbolt NestJS 服务端（`thunderbolt-server-511`，REST `/api` 前缀 + v1 版本）。
+把原 Flutter 选手端按**微信小程序原生**（WXML / WXSS / JS）重写，直接对接 NestJS 服务端（REST `/api` 前缀 + v1 版本）。
 
 当前已切换为 **B 方案：微信云托管（Cloud Run）**：
 - 云托管环境 ID：`prod-d2gwgztbm4482bb16`
-- 云托管服务名：`thunderbolt-server`（可在登录页 / 我的页修改）
+- 云托管服务名：`kaitiao-server`（可在登录页 / 我的页修改）
 - 小程序端通过 `wx.cloud.callContainer` 走微信内网链路调用后端，**不再需要在小程序后台配置 request 合法域名**。
 
 ## 已接通的后端能力
@@ -29,7 +29,7 @@
 
 ## 启动与配置（云托管模式）
 
-1. **先部署服务端**：按 `Thunderbolt/App/thunderbolt/thunderbolt-server-511/CLOUDRUN.md` 把 `thunderbolt-server-511` 部署到同一环境 `prod-d2gwgztbm4482bb16`，服务名 `thunderbolt-server`、端口 `3000`。
+1. **先部署服务端**：按 `Server/CLOUDRUN.md` 把后端部署到同一环境 `prod-d2gwgztbm4482bb16`，服务名 `kaitiao-server`、端口 `3000`。
 2. **基础库要求**：`wx.cloud.callContainer` 需要基础库 **2.23.0 及以上**；在小程序后台「设置 → 功能设置 → 基础库最低版本设置」设为 `2.23.0` 以上。`app.js` 的 `onLaunch` 已调用 `wx.cloud.init()`。
 3. 用微信开发者工具导入本目录（`project.config.json` 的 `appid` 为 `wx30210de7443375e3`，`miniprogramRoot` 为 `./`）。
 4. 传输方式、环境 ID、服务名在 `utils/config.js` 中配置；服务名也可在「登录」页底部或「我的 → 云托管设置」里修改（云托管控制台的服务名称需保持一致）。
@@ -60,5 +60,5 @@ pages/me                          账号、运动员资料、云托管设置、�
 
 - 证件照 / 保险凭证上传项暂未做小程序端上传（服务端未提供 COS 临时密钥接口，原客户端内置了永久密钥）；当前提交时这两个字段为 `null`，页面已提示可现场补验。`提交报名` 接口允许二者为空。
 - 团体项目当前一次提交一份选手档案（本人），队伍选择（`/v1/teams/owned|joined`）会作为 `representId` 传入；多成员批量档案待后续补充。
-- 修改了一处服务端查询的空值保护：`thunderbolt-server-511/apps/main-server/src/query/application-query/application-query.service.ts` 中 `idCardPhoto / insurance` 为 `null` 时不再 `map` 报错（否则没有上传照片的报名会让检录工作台的列表接口报 500）。
+- 修改了一处服务端查询的空值保护：`Server/apps/main-server/src/query/application-query/application-query.service.ts` 中 `idCardPhoto / insurance` 为 `null` 时不再 `map` 报错（否则没有上传照片的报名会让检录工作台的列表接口报 500）。
 - `callContainer` 限制：请求体 100KiB、响应包 1000KiB、超时上限 15 秒；当前选手端接口数据量均远小于限制。

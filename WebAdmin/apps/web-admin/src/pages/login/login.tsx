@@ -116,7 +116,7 @@ export const Login = () => {
             <Form.Item
               label='后端地址'
               name='apiHost'
-              extra='微信云托管 thunderbolt-server 的公网域名，例如 https://xxx.sh.run.tcloudbase.com'
+              extra='微信云托管 kaitiao-server 的公网域名，例如 https://xxx.sh.run.tcloudbase.com'
               rules={[{ required: true, message: '请填写后端地址' }]}
             >
               <Input placeholder='https://你的云托管公网域名' />

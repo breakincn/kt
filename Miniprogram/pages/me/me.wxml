@@ -84,7 +84,7 @@
       </view>
       <view class="field">
         <text class="field-label">云托管服务名称（X-WX-SERVICE）</text>
-        <input class="input" placeholder="thunderbolt-server" placeholder-class="input-placeholder" value="{{cloudServiceInput}}" bindinput="onCloudServiceInput" />
+        <input class="input" placeholder="kaitiao-server" placeholder-class="input-placeholder" value="{{cloudServiceInput}}" bindinput="onCloudServiceInput" />
       </view>
       <button class="btn btn-ghost" hover-class="btn-hover" bindtap="onSaveCloudService">保存服务名称</button>
       <view class="small muted mt-16">当前服务：{{cloudService}}。走微信内网链路，无需配置 request 合法域名；请确认云托管控制台已部署同名服务。</view>
@@ -104,7 +104,7 @@
       </view>
       <view class="kv">
         <text class="kv-key">接口</text>
-        <text class="kv-val">Thunderbolt Server API v1</text>
+        <text class="kv-val">Kaitiao Server API v1</text>
       </view>
     </view>
 

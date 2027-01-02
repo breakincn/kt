@@ -1,7 +1,7 @@
 import { RedisIoAdapter } from './adapters/redis-stream.adapter'
 import { AppModule } from './app.module'
 import { NestFactory } from '@nestjs/core'
-import { ConfigService } from '@thunderbolt-breaking/config'
+import { ConfigService } from '@kaitiao-breaking/config'
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule)

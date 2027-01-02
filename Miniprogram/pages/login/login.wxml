@@ -103,7 +103,7 @@
         </view>
         <view class="field">
           <text class="field-label">云托管服务名称（X-WX-SERVICE）</text>
-          <input class="input" placeholder="thunderbolt-server" placeholder-class="input-placeholder" value="{{cloudServiceInput}}" data-field="cloudServiceInput" bindinput="onInput" />
+          <input class="input" placeholder="kaitiao-server" placeholder-class="input-placeholder" value="{{cloudServiceInput}}" data-field="cloudServiceInput" bindinput="onInput" />
         </view>
         <button class="btn btn-ghost" hover-class="btn-hover" bindtap="saveCloudService">保存服务名称</button>
         <text class="login-tip">当前走微信云托管内网链路（wx.cloud.callContainer），无需在小程序后台配置 request 合法域名；请确认云托管控制台已创建同名服务并部署成功，基础库最低版本需 2.23.0 以上。</text>

@@ -1,6 +1,6 @@
 import { UploadStorageFailedException } from '../../../shared/exception/exceptions'
 import { Injectable, Logger } from '@nestjs/common'
-import { ConfigService } from '@thunderbolt-breaking/config'
+import { ConfigService } from '@kaitiao-breaking/config'
 import Axios from 'axios'
 import COS from 'cos-nodejs-sdk-v5'
 import { randomUUID } from 'crypto'

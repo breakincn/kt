@@ -14,7 +14,7 @@
     "@nestjs/platform-socket.io": "^10.3.7",
     "@nestjs/websockets": "^10.3.7",
     "@socket.io/redis-streams-adapter": "^0.2.1",
-    "@thunderbolt-breaking/config": "^1.0.0",
+    "@kaitiao-breaking/config": "^1.0.0",
     "cache-manager": "^5.5.1",
     "cache-manager-ioredis-yet": "^2.0.3",
     "dayjs": "^1.11.10",

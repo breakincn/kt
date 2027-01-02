@@ -1,5 +1,5 @@
 {
-  "description": "开跳 Breaking 选手端原生微信小程序（对接 Thunderbolt Server）",
+  "description": "开跳 Breaking 选手端原生微信小程序（对接 Kaitiao Server）",
   "packOptions": {
     "ignore": [
       {

@@ -2,7 +2,7 @@ import { BoardGateway } from './board.gateway'
 import { Service } from './service'
 import { Module } from '@nestjs/common'
 import { ClientProxyFactory, Transport } from '@nestjs/microservices'
-import { ConfigService } from '@thunderbolt-breaking/config'
+import { ConfigService } from '@kaitiao-breaking/config'
 
 @Module({
   providers: [

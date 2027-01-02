@@ -3,7 +3,7 @@ const DEFAULT_BASE_URL = 'https://abczhy.ngrok.pro/api'
 // 微信云托管（Cloud Run）：环境 ID 与服务名称
 const CLOUD_RUN = {
   env: 'prod-d2gwgztbm4482bb16',
-  service: 'thunderbolt-server',
+  service: 'kaitiao-server',
   // 服务端全局前缀为 api，callContainer 的 path 需以 /api 开头
   apiPrefix: '/api'
 }

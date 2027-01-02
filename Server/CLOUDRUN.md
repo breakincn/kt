@@ -1,4 +1,4 @@
-# 微信云托管（Cloud Run）部署说明 · thunderbolt main-server
+# 微信云托管（Cloud Run）部署说明 · kaitiao main-server
 
 本目录已为微信云托管做好容器化与配置改造：
 
@@ -15,13 +15,13 @@
 
 - 小程序 AppID：`wx30210de7443375e3`
 - 云托管环境 ID：`prod-d2gwgztbm4482bb16`
-- 建议服务名：`thunderbolt-server`（若用其它名字，同步改小程序 `utils/config.js` 或「我的 → 云托管设置」）
+- 建议服务名：`kaitiao-server`（若用其它名字，同步改小程序 `utils/config.js` 或「我的 → 云托管设置」）
 - 服务端口：`3000`
 
 步骤：
 
 1. 用小程序管理员微信登录 [微信云托管控制台](https://cloud.weixin.qq.com/)，选择环境 `prod-d2gwgztbm4482bb16`。
-2. 「服务管理 → 新建服务」：服务名称填 `thunderbolt-server`。
+2. 「服务管理 → 新建服务」：服务名称填 `kaitiao-server`。
    - 「允许公网访问」：如果还要保留裁判端 Flutter App / Web 后台调这个后端，**请开启**；如果只给小程序用，可关闭（`callContainer` 走内网链路，不依赖公网）。
 3. 准备 MySQL（必须 MySQL 8.0.13 及以上，项目查询用到了 `JSON_TABLE` / `JSON_ARRAYAGG`）：
    - 可用云托管「数据库」里新建 MySQL 8.0.13+，或使用已有高版本 MySQL；创建后执行 `SELECT VERSION();` 确认版本号不低于 8.0.13。
@@ -44,7 +44,7 @@
 | `REDIS_PASSWORD` | 是* | 有密码必填 |
 | `REDIS_USERNAME` | 否 | Redis 6+ ACL 用户名 |
 | `REDIS_DB` | 否 | 默认 0 |
-| `REDIS_KEY_PREFIX` | 否 | 如 `thunderbolt_breaking` |
+| `REDIS_KEY_PREFIX` | 否 | 如 `kaitiao_breaking` |
 | `JWT_SECRET` | 是 | 随机长字符串（如 `openssl rand -hex 32`） |
 | `WECHAT_APPID` | 是 | `wx30210de7443375e3` |
 | `WECHAT_APPSECRET` | 是 | 小程序后台「开发管理 → 开发设置」里的 AppSecret（不要提交到仓库） |
@@ -65,19 +65,19 @@
 
 控制台服务 →「部署发布」→ 选择「手动上传代码包」：
 
-- 上传包：`Thunder/CloudRun/thunderbolt-server-cloudrun.zip`（约 0.6 MB，小于 2MiB 限制；已剔除 `node_modules`、本地测试配置、测试用例和旧密钥）
+- 上传包：`Thunder/CloudRun/kaitiao-server-cloudrun.zip`（约 0.6 MB，小于 2MiB 限制；已剔除 `node_modules`、本地测试配置、测试用例和旧密钥）
 - 目标目录：留空（根目录）
 - Dockerfile：`Dockerfile`
 - 端口：`3000`
 - 首次发布按控制台提示配环境变量；发布后等待构建完成，状态变为线上版本。
 
-也可以直接在服务端仓库本地运行打包（产物同上）：见仓库根 `CLOUDRUN.md` 所在目录的说明；或把 `thunderbolt-server-511` 推送到 Git 仓库后「绑定 GitHub / GitLab / Gitee 仓库」用流水线部署（Dockerfile 在根目录即可）。
+也可以直接在服务端仓库本地运行打包（产物同上）：见仓库根 `CLOUDRUN.md` 所在目录的说明；或把服务端仓库推送到 Git 仓库后「绑定 GitHub / GitLab / Gitee 仓库」用流水线部署（Dockerfile 在根目录即可）。
 
 ### 方式 B：本地镜像（需 Docker daemon 可用）
 
 ```bash
-docker build -t thunderbolt-server .
-docker run --rm -p 3000:3000 --env-file .env.production thunderbolt-server
+docker build -t kaitiao-server .
+docker run --rm -p 3000:3000 --env-file .env.production kaitiao-server
 ```
 
 > 说明：当前机器有 `docker` 命令但 Docker daemon 未启动，因此本次**未实际执行 `docker build`**；已完成等价的本地验证（`npm ci`、`npm run build`、`NODE_ENV=production` 启动并监听 `PORT`、请求路由返回预期业务错误）。镜像构建首次在云托管侧执行时如遇问题，可把构建日志发我。
@@ -86,7 +86,7 @@ docker run --rm -p 3000:3000 --env-file .env.production thunderbolt-server
 
 1. 云托管控制台查看版本日志，应看到 Nest 启动、无 Redis / MySQL 连接报错。
 2. 小程序端无需配置 request 合法域名；在「微信公众平台 → 设置 → 功能设置 → 基础库最低版本设置」确保 ≥ `2.23.0`（`wx.cloud.callContainer` 要求）。
-3. 小程序「登录」页底部可查看/修改服务名（默认读取 `utils/config.js` 的 `thunderbolt-server`）。
+3. 小程序「登录」页底部可查看/修改服务名（默认读取 `utils/config.js` 的 `kaitiao-server`）。
 4. 测试链路：微信登录 → 赛季/赛事加载 → 提交报名 → 租户管理员账号在「检录工作台」审核/检录。
 5. 执裁链路：租户管理员在「我的 → 执裁发布」选择赛事/赛项/阶段/场次完成预检并发布 → 裁判用管理员页显示的登录码在登录页「工作人员」页签登录 → 横屏评分提交 → 首页「待评分/已提交/已结束」查看进度 → 裁判长在「裁判长复核」确认并锁定结果/排名 → 锁定后可发起更正案并由另一名裁判长或主评审复核 → 管理员在「晋级编排」保存并应用显式槽位映射。
    - 发布前置：场次必须已落库且选手已确定、恰好一个计分轮、有有效裁判账号及独立裁判长/主评审；小程序新增 `packages/admin` 管理页（创建赛季/赛事、项目、报名活动、阶段、赛程编排与生成场次、裁判/官员），场次由 `POST /api/v1/matches/:matchId/schedules/units/:unitId/generate` 生成；规则版本仍通过 `POST /api/v1/officiating/admin/rules` 配置（默认规则自动生效）。
@@ -94,7 +94,7 @@ docker run --rm -p 3000:3000 --env-file .env.production thunderbolt-server
    - 前置条件：云托管控制台已开通「对象存储」；「云调用」里开放接口服务已授权 `/_/cos/getauth` 与 `/_/cos/metaid/encode`；「对象存储 → 存储权限」需允许文件被公开读取，否则返回的链接打不开。
    - 排错：失败时接口返回业务码 `000_001_007_004`（`UPLOAD_STORAGE_FAILED`），真实原因见服务日志「对象存储上传失败」。
 
-## 四、本次改动清单（相对 thunderbolt-server-511 原代码）
+## 四、本次改动清单（相对原始服务端代码）
 
 - 新增：`Dockerfile`、`.dockerignore`、`CLOUDRUN.md`、`apps/main-server/assets/configs/production.config.toml`、`apps/main-server/assets/scripts/drizzle/migrations/0000_eminent_titanium_man.sql`（由 drizzle-kit 生成）
 - 新增执裁模块：`apps/main-server/src/officiating/`（领域规则/精确计分/发布预检发布/任务评分/复核锁定/排名/更正/晋级）、`shared/schemas/officiating.schema.ts` 及 7 张基础表 + 3 张 P4 表、迁移 `0001_famous_master_chief.sql` / `0002_dapper_kabuki.sql` / `0003_sad_goblin_queen.sql`

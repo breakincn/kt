@@ -1,6 +1,6 @@
-# 微信云托管（Cloud Run）镜像：Thunderbolt main-server（NestJS）
-# 构建：docker build -t thunderbolt-server .
-# 运行：docker run -p 3000:3000 --env-file .env thunderbolt-server
+# 微信云托管（Cloud Run）镜像：Kaitiao main-server（NestJS）
+# 构建：docker build -t kaitiao-server .
+# 运行：docker run -p 3000:3000 --env-file .env kaitiao-server
 
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
@@ -22,7 +22,7 @@ COPY libraries ./libraries
 COPY apps/main-server/tsconfig.json ./apps/main-server/tsconfig.json
 COPY apps/main-server/src ./apps/main-server/src
 COPY apps/main-server/assets ./apps/main-server/assets
-RUN npm run build --workspace=@thunderbolt-breaking/main-server
+RUN npm run build --workspace=@kaitiao-breaking/main-server
 
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
