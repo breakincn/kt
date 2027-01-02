@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../apis/client'
 import type { ArenaSchemaItem, Official } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { PermissionGate } from '../../hooks/permission/permission'
 import { errorText, officialTypeLabel } from '../../utils/format'
 
@@ -26,7 +27,7 @@ function flattenOfficials(grouped: Record<string, Official[]> | null | undefined
 export const ArenaSchemasPage = () => {
   const { message } = App.useApp()
   const [form] = Form.useForm<ArenaSchemaFormValues>()
-  const [matchId, setMatchId] = useState<string>()
+  const [matchId, setMatchId] = useSelectedMatch()
   const [items, setItems] = useState<ArenaSchemaItem[]>([])
   const [officials, setOfficials] = useState<Official[]>([])
   const [loading, setLoading] = useState(false)

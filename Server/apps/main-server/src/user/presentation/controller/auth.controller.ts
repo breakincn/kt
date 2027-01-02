@@ -1,4 +1,3 @@
-import { SocketPushGateway } from '../../../socket/events/socket-push.gateway'
 import { AuthService } from '../../application/service/auth.service'
 import { AllowAnyAuthenticated } from '../../infrastructure/decorators/allow-any-authenticated.decorator'
 import { IsPublicApi } from '../../infrastructure/decorators/is-public-api.decorator'
@@ -19,10 +18,7 @@ import { Request as ExpressRequest } from 'express'
 @ApiTags('Sign In/Out & Sign Up')
 @Controller({ version: VERSION_NEUTRAL })
 export class AuthController {
-  constructor(
-    private readonly authService: AuthService,
-    private readonly socketPushGateway: SocketPushGateway
-  ) {}
+  constructor(private readonly authService: AuthService) {}
 
   @ApiOperation({ summary: '根管理员登录' })
   @ApiBody({ type: SignInBodyDTO })
@@ -195,13 +191,5 @@ export class AuthController {
   public async changePassword(@Body() dto: ChangePasswordBodyDTO, @Request() req: ExpressRequest) {
     const userId = req.session.userId
     await this.authService.changeAccountPassword(userId, dto.oldPassword, dto.newPassword)
-  }
-
-  @ApiOperation({ summary: 'socket推送测试' })
-  @ApiResponse({ status: 200 })
-  @IsPublicApi()
-  @Get('socket-test')
-  public async socketTest() {
-    this.socketPushGateway.sendBoardUpdate()
   }
 }

@@ -27,6 +27,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../../apis/client'
 import type { Activity, Gender, InputField, MatchEvent, PaymentType, SaveActivityPayload, UploadField } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { PermissionGate } from '../../hooks/permission/permission'
 import {
   GENDER_LABELS,
@@ -78,7 +79,7 @@ export const ActivitiesPage = () => {
   const { message } = App.useApp()
   const navigate = useNavigate()
   const [form] = Form.useForm<ActivityFormValues>()
-  const [matchId, setMatchId] = useState<string>()
+  const [matchId, setMatchId] = useSelectedMatch()
   const [items, setItems] = useState<Activity[]>([])
   const [events, setEvents] = useState<MatchEvent[]>([])
   const [loading, setLoading] = useState(false)

@@ -265,9 +265,11 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
         setNatural({ width: result.img.naturalWidth, height: result.img.naturalHeight })
         setLoading(false)
       })
-      .catch(() => {
+      .catch((err) => {
         if (cancelled) return
-        setLoadError('图片无法读取：浏览器无法跨域直读，服务端代理也未能取到该图片。请确认图片链接可公开访问后重试。')
+        // 直读失败的原因没有价值，代理失败的原因（接口不存在 / 地址不允许 / 读取失败）才是排查依据
+        const reason = err instanceof Error && err.message ? err.message : '未知错误'
+        setLoadError(`图片无法读取：${reason}`)
         setLoading(false)
       })
     return () => {

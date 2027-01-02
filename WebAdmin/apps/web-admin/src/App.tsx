@@ -21,6 +21,8 @@ import { MomentsPage } from './pages/moments/moments'
 import { OfficialsPage } from './pages/officials/officials'
 import { Root } from './pages/root/root'
 import { SchedulesPage } from './pages/schedules/schedules'
+import { ScreenConsolePage } from './pages/screen-console/screen-console'
+import { ScreenPage } from './pages/screen/screen'
 import { SeasonsPage } from './pages/seasons/seasons'
 import { ThemeProvider, useThemeMode } from './theme/theme-provider'
 
@@ -55,6 +57,11 @@ const router = createHashRouter([
   {
     path: '/login',
     element: <Login />
+  },
+  {
+    // 大屏展示端：公开只读，刻意放在 AuthRequired 之外，不依赖登录态
+    path: '/screen',
+    element: <ScreenPage />
   },
   {
     path: '/',
@@ -149,6 +156,14 @@ const router = createHashRouter([
         element: (
           <RouteGuard code='board:read'>
             <BoardsPage />
+          </RouteGuard>
+        )
+      },
+      {
+        path: 'screen-console',
+        element: (
+          <RouteGuard code='board:read'>
+            <ScreenConsolePage />
           </RouteGuard>
         )
       },

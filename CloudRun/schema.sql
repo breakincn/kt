@@ -42,6 +42,20 @@ CREATE TABLE `boards` (
 	CONSTRAINT `boards_id` PRIMARY KEY(`id`)
 );
 
+DROP TABLE IF EXISTS `board_displays`;
+CREATE TABLE `board_displays` (
+	`boardId` varchar(40) NOT NULL,
+	`tenantId` varchar(40) NOT NULL,
+	`matchId` varchar(40) NOT NULL,
+	`category` enum('live','general') NOT NULL DEFAULT 'live',
+	`kind` enum('standby','welcome','runningOrder','liveBattle','scoreSheet','ranking') NOT NULL DEFAULT 'standby',
+	`params` json NOT NULL,
+	`revision` int NOT NULL DEFAULT 1,
+	`updatedBy` varchar(40),
+	`updatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `board_displays_boardId` PRIMARY KEY(`boardId`)
+);
+
 DROP TABLE IF EXISTS `breakers`;
 CREATE TABLE `breakers` (
 	`id` varchar(40) NOT NULL,
@@ -484,6 +498,8 @@ ALTER TABLE `arenas` ADD CONSTRAINT `arenas_unitId_units_id_fk` FOREIGN KEY (`un
 ALTER TABLE `battles` ADD CONSTRAINT `battles_groupId_groups_id_fk` FOREIGN KEY (`groupId`) REFERENCES `groups`(`id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `battles` ADD CONSTRAINT `battles_phaseId_phases_id_fk` FOREIGN KEY (`phaseId`) REFERENCES `phases`(`id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `boards` ADD CONSTRAINT `boards_arenaId_arenas_id_fk` FOREIGN KEY (`arenaId`) REFERENCES `arenas`(`id`) ON DELETE cascade ON UPDATE no action;
+ALTER TABLE `board_displays` ADD CONSTRAINT `board_displays_boardId_boards_id_fk` FOREIGN KEY (`boardId`) REFERENCES `boards`(`id`) ON DELETE cascade ON UPDATE no action;
+ALTER TABLE `board_displays` ADD CONSTRAINT `board_displays_matchId_matches_id_fk` FOREIGN KEY (`matchId`) REFERENCES `matches`(`id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `breakers` ADD CONSTRAINT `breakers_battleId_battles_id_fk` FOREIGN KEY (`battleId`) REFERENCES `battles`(`id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `cyphers` ADD CONSTRAINT `cyphers_arenaId_arenas_id_fk` FOREIGN KEY (`arenaId`) REFERENCES `arenas`(`id`) ON DELETE cascade ON UPDATE no action;
 ALTER TABLE `formats` ADD CONSTRAINT `formats_eventId_events_id_fk` FOREIGN KEY (`eventId`) REFERENCES `events`(`id`) ON DELETE cascade ON UPDATE no action;

@@ -3,6 +3,8 @@ import { BreakerTypeEnum } from '../../battle/domain/model/battle/breaker.entity
 import { BreakerColorEnum } from '../../battle/domain/model/battle/breaker/breaker-hbd.vo'
 import { ParticipantTypeEnum } from '../../battle/domain/model/participant.entity'
 import { ArenaStatusEnum } from '../../battle/type/arena-status.enum'
+import { BoardDisplayCategoryEnum } from '../../battle/type/board-display-category.enum'
+import { BoardDisplayKindEnum } from '../../battle/type/board-display-kind.enum'
 import { GradeTypeEnum } from '../../battle/type/grade-type.enum'
 import { PhaseAliasEnum } from '../../battle/type/phase-alias.enum'
 import { PhaseTypeEnum } from '../../battle/type/phase-type.enum'
@@ -168,6 +170,37 @@ export const boards = mysqlTable('boards', {
   arenaId: varchar('arenaId', { length: 40 })
     .references(() => arenas.id, { onDelete: 'cascade' })
     .notNull()
+})
+
+// 屏幕当前显示什么单独成表：arena.repo 的 saveBoards 会删除聚合外的 board 并只回写 name/code，
+// 状态挂在 boards 上会被 Arena 聚合的保存逻辑覆盖
+export const boardDisplays = mysqlTable('board_displays', {
+  boardId: varchar('boardId', { length: 40 })
+    .primaryKey()
+    .references(() => boards.id, { onDelete: 'cascade' }),
+  tenantId: varchar('tenantId', { length: 40 }).notNull(),
+  matchId: varchar('matchId', { length: 40 })
+    .references(() => matches.id, { onDelete: 'cascade' })
+    .notNull(),
+  category: mysqlEnum('category', [BoardDisplayCategoryEnum.LIVE, BoardDisplayCategoryEnum.GENERAL])
+    .notNull()
+    .default(BoardDisplayCategoryEnum.LIVE),
+  kind: mysqlEnum('kind', [
+    BoardDisplayKindEnum.STANDBY,
+    BoardDisplayKindEnum.WELCOME,
+    BoardDisplayKindEnum.RUNNING_ORDER,
+    BoardDisplayKindEnum.LIVE_BATTLE,
+    BoardDisplayKindEnum.SCORE_SHEET,
+    BoardDisplayKindEnum.RANKING
+  ])
+    .notNull()
+    .default(BoardDisplayKindEnum.STANDBY),
+  params: json('params')
+    .$type<{ welcomeIndex?: number; phaseId?: string; groupId?: string; battleId?: string }>()
+    .notNull(),
+  revision: int('revision').notNull().default(1),
+  updatedBy: varchar('updatedBy', { length: 40 }),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow().onUpdateNow()
 })
 
 export const cyphers = mysqlTable('cyphers', {

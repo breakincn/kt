@@ -1,10 +1,12 @@
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, FundProjectionScreenOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Form, Input, Modal, Popconfirm, Space, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../../apis/client'
 import type { Board } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { PermissionGate } from '../../hooks/permission/permission'
 import { errorText } from '../../utils/format'
 
@@ -12,8 +14,9 @@ type BoardFormValues = { name: string }
 
 export const BoardsPage = () => {
   const { message } = App.useApp()
+  const navigate = useNavigate()
   const [form] = Form.useForm<BoardFormValues>()
-  const [matchId, setMatchId] = useState<string>()
+  const [matchId, setMatchId] = useSelectedMatch()
   const [items, setItems] = useState<Board[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
@@ -149,6 +152,13 @@ export const BoardsPage = () => {
               disabled={!matchId}
             >
               刷新
+            </Button>
+            <Button
+              icon={<FundProjectionScreenOutlined />}
+              onClick={() => navigate('/screen-console')}
+              disabled={!matchId}
+            >
+              投屏控制台
             </Button>
             <PermissionGate code='board:write'>
               <Button type='primary' icon={<PlusOutlined />} onClick={openCreate} disabled={!matchId}>

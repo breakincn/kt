@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../../apis/client'
 import type { Activity, Application, ApplicationProfile } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { PermissionGate } from '../../hooks/permission/permission'
 import {
   APPLICATION_STATE_COLORS,
@@ -22,7 +23,7 @@ const TYPE_LABELS: Record<string, string> = {
 export const ApplicationsPage = () => {
   const { message } = App.useApp()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [matchId, setMatchId] = useState<string | undefined>(searchParams.get('matchId') || undefined)
+  const [matchId, setMatchId] = useSelectedMatch(searchParams.get('matchId') || undefined)
   const [activityId, setActivityId] = useState<string | undefined>(searchParams.get('activityId') || undefined)
   const [activities, setActivities] = useState<Activity[]>([])
   const [items, setItems] = useState<Application[]>([])

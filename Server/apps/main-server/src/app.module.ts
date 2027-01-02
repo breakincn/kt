@@ -6,13 +6,15 @@ import { EnrollModule } from './enroll/enroll.module'
 import { ManageModule } from './manage/manage.module'
 import { OfficiatingModule } from './officiating/officiating.module'
 import { QueryModule } from './query/query.module'
-import { LoggerMiddleware } from './shared/middlewares/http-log.middleware'
+import { ScreenModule } from './screen/screen.module'
 import { isRedisEnabled } from './shared/config/redis-enabled.util'
+import { LoggerMiddleware } from './shared/middlewares/http-log.middleware'
 import { SocketModule } from './socket/socket.module'
 import { UploadModule } from './upload/upload.module'
 import { UserModule } from './user/user.module'
 import { ExpressAdapter } from '@bull-board/express'
 import { BullBoardModule } from '@bull-board/nestjs'
+import { ConfigModule, ConfigService } from '@kaitiao-breaking/config'
 import { ClsPluginTransactional } from '@nestjs-cls/transactional'
 import { TransactionalAdapterKysely } from '@nestjs-cls/transactional-adapter-kysely'
 import { BullModule } from '@nestjs/bullmq'
@@ -20,7 +22,6 @@ import { CACHE_MANAGER, CacheModule } from '@nestjs/cache-manager'
 import { Logger, MiddlewareConsumer, Module, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common'
 import { ModuleRef } from '@nestjs/core'
 import { EventEmitterModule } from '@nestjs/event-emitter'
-import { ConfigModule, ConfigService } from '@kaitiao-breaking/config'
 import { Cache } from 'cache-manager'
 import { RedisStore, redisStore } from 'cache-manager-ioredis-yet'
 import dayjs from 'dayjs'
@@ -36,7 +37,17 @@ import { join, resolve } from 'path'
 
 const redisEnabled = isRedisEnabled()
 
-const businessModules: any[] = [QueryModule, UserModule, ManageModule, EnrollModule, BattleModule, OfficiatingModule, UploadModule, AuditModule]
+const businessModules: any[] = [
+  QueryModule,
+  UserModule,
+  ManageModule,
+  EnrollModule,
+  BattleModule,
+  OfficiatingModule,
+  UploadModule,
+  AuditModule,
+  ScreenModule
+]
 // 运动员 Excel 导入依赖 BullMQ（Redis），内存模式下不挂载
 if (redisEnabled) businessModules.push(DataModule)
 

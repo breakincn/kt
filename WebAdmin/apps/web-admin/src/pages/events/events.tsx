@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../apis/client'
 import type { BibNoSpec, DanceStyle, EventType, MatchEvent, SaveEventPayload } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { PermissionGate } from '../../hooks/permission/permission'
 import {
   DANCE_STYLE_LABELS,
@@ -60,7 +61,7 @@ function eventBibNoSpec(record: MatchEvent): BibNoSpec | null {
 export const EventsPage = () => {
   const { message } = App.useApp()
   const [form] = Form.useForm<EventFormValues>()
-  const [matchId, setMatchId] = useState<string>()
+  const [matchId, setMatchId] = useSelectedMatch()
   const [items, setItems] = useState<MatchEvent[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)

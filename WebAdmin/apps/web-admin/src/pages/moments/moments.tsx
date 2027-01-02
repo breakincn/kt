@@ -6,6 +6,7 @@ import { api } from '../../apis/client'
 import type { Moment } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { PermissionGate } from '../../hooks/permission/permission'
 import { errorText, formatDateTime } from '../../utils/format'
 
@@ -20,7 +21,7 @@ export const MomentsPage = () => {
   const { message } = App.useApp()
   const [form] = Form.useForm<MomentFormValues>()
   const [descForm] = Form.useForm<{ description: string }>()
-  const [matchId, setMatchId] = useState<string>()
+  const [matchId, setMatchId] = useSelectedMatch()
   const [items, setItems] = useState<Moment[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)

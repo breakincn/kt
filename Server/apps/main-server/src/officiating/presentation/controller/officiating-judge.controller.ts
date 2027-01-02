@@ -1,3 +1,5 @@
+import { BoardDisplayKindEnum } from '../../../battle/type/board-display-kind.enum'
+import { ScreenNotifyService } from '../../../screen/application/service/screen-notify.service'
 import { AllowAnyAuthenticated } from '../../../user/infrastructure/decorators/allow-any-authenticated.decorator'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
@@ -13,7 +15,8 @@ import { Request as ExpressRequest } from 'express'
 export class OfficiatingJudgeController {
   constructor(
     private readonly taskService: OfficiatingTaskService,
-    private readonly rankingService: OfficiatingRankingService
+    private readonly rankingService: OfficiatingRankingService,
+    private readonly screenNotifyService: ScreenNotifyService
   ) {}
 
   @ApiOperation({ summary: '当前执裁身份能力' })
@@ -53,12 +56,14 @@ export class OfficiatingJudgeController {
   @ApiOperation({ summary: '提交评分卡' })
   @RequireUserRoles(UserRoleTypeEnum.JUDGE)
   @Post('/officiating/tasks/:taskId/submissions')
-  submit(
+  async submit(
     @Param('taskId') taskId: string,
     @Body() body: { roundId?: string; input: unknown; idempotencyKey: string },
     @Request() req: ExpressRequest
   ) {
-    return this.taskService.submitCard({ userId: req.session.userId }, taskId, body)
+    const result = await this.taskService.submitCard({ userId: req.session.userId }, taskId, body)
+    await this.screenNotifyService.notifyByTaskId(taskId, BoardDisplayKindEnum.LIVE_BATTLE)
+    return result
   }
 
   @ApiOperation({ summary: '查看已锁定排名' })

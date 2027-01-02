@@ -344,7 +344,24 @@ export type ArenaSchemaItem = {
   referees: string[][]
 }
 
-export type Board = { id: string; name: string; code: string }
+export type BoardDisplayCategory = 'live' | 'general'
+export type BoardDisplayKind = 'standby' | 'welcome' | 'runningOrder' | 'liveBattle' | 'scoreSheet' | 'ranking'
+
+export type BoardDisplayParams = {
+  welcomeIndex?: number
+  phaseId?: string
+  groupId?: string
+  battleId?: string
+}
+
+export type BoardDisplay = {
+  category: BoardDisplayCategory
+  kind: BoardDisplayKind
+  params: BoardDisplayParams
+  revision: number
+}
+
+export type Board = { id: string; name: string; code: string; display: BoardDisplay | null }
 
 export type AvailableSection = {
   phaseId: string
@@ -457,6 +474,16 @@ function fallbackMessage(status: number, error: AxiosError<unknown>): string {
   return error.message || '请求失败，请稍后重试'
 }
 
+/** responseType 为 blob 时错误体也是 Blob，需还原成 JSON 才能拿到业务码与提示 */
+async function readErrorBody(data: unknown): Promise<unknown> {
+  if (!(data instanceof Blob)) return data
+  try {
+    return JSON.parse(await data.text())
+  } catch {
+    return undefined
+  }
+}
+
 const client = Axios.create({ timeout: 30000 })
 
 client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
@@ -473,23 +500,24 @@ client.interceptors.response.use(
   (response) => response.data,
   (error: AxiosError<unknown>) => {
     const status = error.response?.status || 0
-    const data = error.response?.data
-    const businessCode = readBusinessCode(data)
-    const isSignIn = String(error.config?.url || '').includes('sign-in')
-    const isTokenError = TOKEN_ERROR_CODES.has(businessCode)
+    return readErrorBody(error.response?.data).then((data) => {
+      const businessCode = readBusinessCode(data)
+      const isSignIn = String(error.config?.url || '').includes('sign-in')
+      const isTokenError = TOKEN_ERROR_CODES.has(businessCode)
 
-    // 令牌失效（含 403/404 两种状态码）时清掉本地登录态，路由会自动退回登录页
-    if (isTokenError && !isSignIn) {
-      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
-      return Promise.reject(new ApiError('登录已过期，请重新登录', status, businessCode))
-    }
+      // 令牌失效（含 403/404 两种状态码）时清掉本地登录态，路由会自动退回登录页
+      if (isTokenError && !isSignIn) {
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+        return Promise.reject(new ApiError('登录已过期，请重新登录', status, businessCode))
+      }
 
-    let message = pickMessage(data)
-    // 角色守卫拒绝时服务端只返回 "Forbidden"，换成可读提示
-    if (!message || (status === 403 && message.toLowerCase() === 'forbidden')) {
-      message = fallbackMessage(status, error)
-    }
-    return Promise.reject(new ApiError(message, status, businessCode))
+      let message = pickMessage(data)
+      // 角色守卫拒绝时服务端只返回 "Forbidden"，换成可读提示
+      if (!message || (status === 403 && message.toLowerCase() === 'forbidden')) {
+        message = fallbackMessage(status, error)
+      }
+      return Promise.reject(new ApiError(message, status, businessCode))
+    })
   }
 )
 
@@ -756,6 +784,18 @@ export const api = {
   deleteBoard(matchId: string, boardId: string) {
     return request<void>(
       client.delete(`/v1/matches/${encodeURIComponent(matchId)}/boards/${encodeURIComponent(boardId)}`)
+    )
+  },
+  setBoardDisplay(
+    matchId: string,
+    boardId: string,
+    body: { category: BoardDisplayCategory; kind: BoardDisplayKind; params: BoardDisplayParams }
+  ) {
+    return request<BoardDisplay>(
+      client.put(
+        `/v1/matches/${encodeURIComponent(matchId)}/boards/${encodeURIComponent(boardId)}/display`,
+        body
+      )
     )
   },
 

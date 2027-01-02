@@ -1,6 +1,8 @@
 import { MatchRepo } from '../../../manage/domain/port/match.repo'
-import { NoPermissionToAccessResourceException } from '../../../shared/exception/exceptions'
+import { BoardDisplayService } from '../../../screen/application/service/board-display.service'
 import ID from '../../../shared/ddd/value-objects/identifier.vo'
+import { NoPermissionToAccessResourceException } from '../../../shared/exception/exceptions'
+import { BoardBroadcaster } from '../../../socket/events/board-broadcaster'
 import { BoardFactory } from '../../domain/factory/board.factory'
 import { ArenaStatus } from '../../domain/model/arena/arena-status.vo'
 import { Arena } from '../../domain/model/arena/arena.entity'
@@ -16,7 +18,9 @@ export class ArenaService {
     @Inject(MatchRepo) private readonly matchRepo: MatchRepo,
     @Inject(ArenaRepo) private readonly arenaRepo: ArenaRepo,
     @Inject(BoardRepo) private readonly boardRepo: BoardRepo,
-    private readonly boardFactory: BoardFactory
+    private readonly boardFactory: BoardFactory,
+    private readonly boardDisplayService: BoardDisplayService,
+    private readonly boardBroadcaster: BoardBroadcaster
   ) {}
 
   public async createArena(matchId: string) {
@@ -75,15 +79,19 @@ export class ArenaService {
     }
     arena.deleteBoard(board)
     await this.arenaRepo.save(arena)
+    // 落库之后再通知，屏幕收到后停止展示
+    this.boardBroadcaster.resetBoard(matchId, boardId)
   }
 
   public async getBoards(tenantId: string, matchId: string) {
     const arena = await this.getArenaOfTenant(tenantId, matchId)
     const boards = await this.boardRepo.getBoardsByArenaId(arena.id.value)
+    const displays = await this.boardDisplayService.getDisplays(boards.map((board) => board.id.value))
     return boards.map((board) => ({
       id: board.id.value,
       name: board.name.content,
-      code: board.code.content
+      code: board.code.content,
+      display: displays[board.id.value] ?? null
     }))
   }
 

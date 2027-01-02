@@ -1,0 +1,12 @@
+.screen-console-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.screen-console-qr-url {
+  word-break: break-all;
+}

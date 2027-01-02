@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../../apis/client'
 import type { FormatPlan, FormatPlanSchema, GradeDimension, GradeSchema, MatchEvent, PhaseType } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { usePermission } from '../../hooks/permission/use-permission'
 import { errorText, gradeTypeLabel, phaseTypeLabel } from '../../utils/format'
 
@@ -79,7 +80,7 @@ function schemaSummary(plan: FormatPlan): string {
 export const FormatsPage = () => {
   const { message } = App.useApp()
   const navigate = useNavigate()
-  const [matchId, setMatchId] = useState<string>()
+  const [matchId, setMatchId] = useSelectedMatch()
   const [eventId, setEventId] = useState<string>()
   const [events, setEvents] = useState<MatchEvent[]>([])
   const [gradeSchemas, setGradeSchemas] = useState<GradeSchema[]>([])

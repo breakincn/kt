@@ -21,6 +21,7 @@ import { api } from '../../apis/client'
 import type { Official, OfficialFunctionType, SaveOfficialPayload } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { PermissionGate } from '../../hooks/permission/permission'
 import { OFFICIAL_TYPE_LABELS, errorText, officialTypeLabel } from '../../utils/format'
 
@@ -46,7 +47,7 @@ export const OfficialsPage = () => {
   const { message } = App.useApp()
   const [form] = Form.useForm<OfficialFormValues>()
   const [introForm] = Form.useForm<{ content: string }>()
-  const [matchId, setMatchId] = useState<string>()
+  const [matchId, setMatchId] = useSelectedMatch()
   const [items, setItems] = useState<Official[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)

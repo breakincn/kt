@@ -7,6 +7,7 @@ import {
   FileSearchOutlined,
   FlagFilled,
   FormOutlined,
+  FundProjectionScreenOutlined,
   LayoutOutlined,
   PictureOutlined,
   ProjectOutlined,
@@ -114,6 +115,12 @@ const menuRoutes: MenuRoute[] = [
         path: '/boards',
         name: '屏幕管理',
         icon: <DesktopOutlined />,
+        access: 'board:read'
+      },
+      {
+        path: '/screen-console',
+        name: '投屏控制台',
+        icon: <FundProjectionScreenOutlined />,
         access: 'board:read'
       },
       {

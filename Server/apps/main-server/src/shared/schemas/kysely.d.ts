@@ -2,6 +2,7 @@ import {
   arenaSchemas,
   arenas,
   battles,
+  boardDisplays,
   boards,
   breakers,
   cyphers,
@@ -98,6 +99,7 @@ export interface DATABASE {
   arenas: Kyselify<typeof arenas>
   cyphers: Kyselify<typeof cyphers>
   boards: Kyselify<typeof boards>
+  board_displays: Kyselify<typeof boardDisplays>
   // officiating
   officiating_rule_configs: Kyselify<typeof officiatingRuleConfigs>
   officiating_publications: Kyselify<typeof officiatingPublications>

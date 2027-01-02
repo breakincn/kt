@@ -1,5 +1,7 @@
-import { RequireTenantOwner } from '../../../user/infrastructure/decorators/require-tenant-owner.decorator'
+import { BoardDisplayKindEnum } from '../../../battle/type/board-display-kind.enum'
+import { ScreenNotifyService } from '../../../screen/application/service/screen-notify.service'
 import { RequireUserRoles } from '../../../user/infrastructure/decorators/require-roles.decorator'
+import { RequireTenantOwner } from '../../../user/infrastructure/decorators/require-tenant-owner.decorator'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { OfficiatingAdvancementService } from '../../application/officiating-advancement.service'
 import { OfficiatingPublicationService } from '../../application/officiating-publication.service'
@@ -18,7 +20,8 @@ export class OfficiatingAdminController {
   constructor(
     private readonly publicationService: OfficiatingPublicationService,
     private readonly ruleService: OfficiatingRuleService,
-    private readonly advancementService: OfficiatingAdvancementService
+    private readonly advancementService: OfficiatingAdvancementService,
+    private readonly screenNotifyService: ScreenNotifyService
   ) {}
 
   private actor(req: ExpressRequest) {
@@ -75,13 +78,17 @@ export class OfficiatingAdminController {
   @ApiOperation({ summary: '发布任务' })
   @Post('/officiating/admin/publications/:publicationId/publish')
   async publish(@Param('publicationId') publicationId: string, @Request() req: ExpressRequest) {
-    return this.publicationService.publish(this.actor(req), publicationId)
+    const result = await this.publicationService.publish(this.actor(req), publicationId)
+    await this.screenNotifyService.notifyByPublicationId(publicationId, BoardDisplayKindEnum.LIVE_BATTLE)
+    return result
   }
 
   @ApiOperation({ summary: '取消发布' })
   @Post('/officiating/admin/publications/:publicationId/cancel')
   async cancel(@Param('publicationId') publicationId: string, @Request() req: ExpressRequest) {
-    return this.publicationService.cancel(this.actor(req), publicationId)
+    const result = await this.publicationService.cancel(this.actor(req), publicationId)
+    await this.screenNotifyService.notifyByPublicationId(publicationId, BoardDisplayKindEnum.LIVE_BATTLE)
+    return result
   }
 
   @ApiOperation({ summary: '获取赛项的评分规则版本' })
@@ -123,6 +130,8 @@ export class OfficiatingAdminController {
   @ApiOperation({ summary: '应用晋级到目标场次槽位' })
   @Post('/officiating/admin/advancement/mappings/:mappingId/apply')
   async applyAdvancementMapping(@Param('mappingId') mappingId: string, @Request() req: ExpressRequest) {
-    return this.advancementService.applyMapping(this.actor(req), mappingId)
+    const result = await this.advancementService.applyMapping(this.actor(req), mappingId)
+    await this.screenNotifyService.notifyByAdvancementMappingId(mappingId, BoardDisplayKindEnum.RUNNING_ORDER)
+    return result
   }
 }

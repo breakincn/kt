@@ -14,6 +14,7 @@ const ROUTE_PERMISSIONS: { path: string; code: string }[] = [
   { path: '/schedules', code: 'schedule:read' },
   { path: '/arena-schemas', code: 'arena-schema:read' },
   { path: '/boards', code: 'board:read' },
+  { path: '/screen-console', code: 'board:read' },
   { path: '/grade-schemas', code: 'grade-schema:read' }
 ]
 

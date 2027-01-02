@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../apis/client'
 import type { ArenaSchemaItem, AvailableSectionsOfEvent, SaveSchedulePlan } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
+import { useSelectedMatch } from '../../hooks/match-selection/match-selection'
 import { PermissionGate } from '../../hooks/permission/permission'
 import { usePermission } from '../../hooks/permission/use-permission'
 import { errorText, phaseAliasLabel, phaseTypeLabel, runningStatusLabel } from '../../utils/format'
@@ -80,7 +81,7 @@ function flattenSections(list: AvailableSectionsOfEvent[] | null | undefined): S
 
 export const SchedulesPage = () => {
   const { message } = App.useApp()
-  const [matchId, setMatchId] = useState<string>()
+  const [matchId, setMatchId] = useSelectedMatch()
   const [units, setUnits] = useState<UnitDraft[]>([])
   const [sectionOptions, setSectionOptions] = useState<SectionOption[]>([])
   const [arenaSchemas, setArenaSchemas] = useState<ArenaSchemaItem[]>([])
