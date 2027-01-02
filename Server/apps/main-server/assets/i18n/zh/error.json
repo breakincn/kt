@@ -34,5 +34,7 @@
   "UPLOAD_FILE_MISSING": "请选择要上传的图片",
   "UPLOAD_FILE_TYPE_UNSUPPORTED": "仅支持 png、jpg、webp 格式的图片",
   "UPLOAD_FILE_TOO_LARGE": "图片不能超过 1MB",
-  "UPLOAD_STORAGE_FAILED": "图片上传失败，请稍后重试"
+  "UPLOAD_STORAGE_FAILED": "图片上传失败，请稍后重试",
+  "UPLOAD_IMAGE_SOURCE_NOT_ALLOWED": "仅允许读取对象存储中的图片",
+  "UPLOAD_IMAGE_READ_FAILED": "图片读取失败，请确认图片链接可公开访问"
 }

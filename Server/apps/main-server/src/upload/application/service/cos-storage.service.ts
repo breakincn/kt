@@ -1,4 +1,8 @@
-import { UploadStorageFailedException } from '../../../shared/exception/exceptions'
+import {
+  UploadImageReadFailedException,
+  UploadImageSourceNotAllowedException,
+  UploadStorageFailedException
+} from '../../../shared/exception/exceptions'
 import { Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@kaitiao-breaking/config'
 import Axios from 'axios'
@@ -10,6 +14,9 @@ const OPEN_API_BASE = 'http://api.weixin.qq.com'
 const OPEN_API_TIMEOUT = 5000
 // 临时密钥提前 60 秒视为过期，避免上传过程中失效
 const CREDENTIAL_SAFE_MARGIN_MS = 60 * 1000
+// 代理读取图片的上限与超时：历史图片可能大于 1MB 上传限制，留足余量但不能变成下载通道
+const MAX_PROXY_IMAGE_BYTES = 20 * 1024 * 1024
+const PROXY_READ_TIMEOUT_MS = 10000
 // 各阶段硬超时：必须让服务端在 Web 后台 30 秒超时之前给出明确错误，
 // 否则容器连不上存储时请求会一直挂着，前端只能看到「无法连接后端服务」
 const STAGE_TIMEOUT_MS = {
@@ -79,6 +86,48 @@ export class CosStorageService {
     }
   }
 
+  /**
+   * 代理读取对象存储里的图片，供 Web 后台在浏览器内裁剪。
+   * 对象存储域名不返回 CORS 头，前端无法直接读像素，只能由服务端代读后回传。
+   * 只放行当前环境的对象存储域名，避免变成任意外部地址的开放代理。
+   */
+  public async readPublicImage(url: string): Promise<{ buffer: Buffer; mimeType: string }> {
+    const target = this.resolveAllowedImageUrl(url)
+    try {
+      const response = await Axios.get(target, {
+        responseType: 'arraybuffer',
+        timeout: PROXY_READ_TIMEOUT_MS,
+        // 不跟随跳转：白名单外的 30x 目标不能借存储域名绕过校验
+        maxRedirects: 0,
+        maxContentLength: MAX_PROXY_IMAGE_BYTES,
+        maxBodyLength: MAX_PROXY_IMAGE_BYTES
+      })
+      const mimeType = String(response.headers?.['content-type'] ?? '')
+      if (!mimeType.startsWith('image/')) {
+        this.logger.error(`代理读取到的不是图片 type=${mimeType} url=${target}`)
+        throw new UploadImageReadFailedException()
+      }
+      return { buffer: Buffer.from(response.data as ArrayBuffer), mimeType }
+    } catch (error) {
+      if (error instanceof UploadImageReadFailedException) throw error
+      this.logger.error(`代理读取图片失败 url=${target}`, error instanceof Error ? error.stack : String(error))
+      throw new UploadImageReadFailedException()
+    }
+  }
+
+  private resolveAllowedImageUrl(raw: string): string {
+    let parsed: URL
+    try {
+      parsed = new URL(raw)
+    } catch {
+      throw new UploadImageSourceNotAllowedException()
+    }
+    if (parsed.protocol !== 'https:' || parsed.host !== this.allowedImageHost) {
+      throw new UploadImageSourceNotAllowedException()
+    }
+    return parsed.toString()
+  }
+
   /** 给每个阶段加硬超时并记录耗时，便于从日志定位卡在哪一步 */
   private async runStage<T>(stage: string, promise: Promise<T>, timeoutMs: number): Promise<T> {
     const startedAt = Date.now()
@@ -109,6 +158,15 @@ export class CosStorageService {
     const configured = (this.configService.get('cos.publicBaseUrl') as string) || ''
     if (configured) return configured.replace(/\/+$/, '')
     return `https://${this.bucket}.tcb.qcloud.la`
+  }
+
+  /** 代理读取允许的唯一主机；配置异常时返回空串，任何地址都会被拒绝 */
+  private get allowedImageHost(): string {
+    try {
+      return new URL(this.publicBaseUrl).host
+    } catch {
+      return ''
+    }
   }
 
   private buildKey(folder: string, extension: string): string {

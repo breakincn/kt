@@ -181,3 +181,23 @@ export class UploadStorageFailedException extends BusinessException {
     })
   }
 }
+
+export class UploadImageSourceNotAllowedException extends BusinessException {
+  constructor() {
+    super({
+      code: BusinessErrorcode.UPLOAD_IMAGE_SOURCE_NOT_ALLOWED,
+      messageKey: 'error.UPLOAD_IMAGE_SOURCE_NOT_ALLOWED',
+      statusCode: HttpStatus.BAD_REQUEST
+    })
+  }
+}
+
+export class UploadImageReadFailedException extends BusinessException {
+  constructor() {
+    super({
+      code: BusinessErrorcode.UPLOAD_IMAGE_READ_FAILED,
+      messageKey: 'error.UPLOAD_IMAGE_READ_FAILED',
+      statusCode: HttpStatus.BAD_GATEWAY
+    })
+  }
+}

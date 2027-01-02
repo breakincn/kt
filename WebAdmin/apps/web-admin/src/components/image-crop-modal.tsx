@@ -5,6 +5,7 @@ import Cropper, { type Area, type MediaSize } from 'react-easy-crop'
 import 'react-easy-crop/react-easy-crop.css'
 import { api } from '../apis/client'
 import { MAX_IMAGE_SIZE } from '../utils/image-compress'
+import { type LoadedImage, loadCroppableImage, releaseLoadedImage } from '../utils/load-croppable-image'
 import {
   type DisplaySlot,
   containHeight,
@@ -32,26 +33,14 @@ type ImageCropModalProps = {
   onCropped: (url: string) => void
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    // 必须带 crossOrigin，否则 canvas 会被污染无法导出（服务端已返回 ACAO 头）
-    img.crossOrigin = 'anonymous'
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error('图片加载失败'))
-    img.src = src
-  })
-}
-
 /** 按裁剪区域从原图导出新图，输出尺寸与质量可调 */
 async function cropToBlob(
-  src: string,
+  img: HTMLImageElement,
   area: Area,
   mimeType: string,
   quality: number,
   maxSide: number
 ): Promise<Blob> {
-  const img = await loadImage(src)
   const scale = Math.min(1, maxSide / Math.max(area.width, area.height))
   const outWidth = Math.max(1, Math.round(area.width * scale))
   const outHeight = Math.max(1, Math.round(area.height * scale))
@@ -72,20 +61,20 @@ async function cropToBlob(
  * 1MB 上限比原先严格得多，只降级一次 JPEG 往往不够。
  */
 async function exportWithinLimit(
-  src: string,
+  img: HTMLImageElement,
   area: Area,
   mimeType: string
 ): Promise<{ blob: Blob; mimeType: string }> {
   let smallest = Infinity
   // 首选：原格式 + 最高质量 + 最大边
-  const preferred = await cropToBlob(src, area, mimeType, QUALITY_STEPS[0], SIDE_STEPS[0])
+  const preferred = await cropToBlob(img, area, mimeType, QUALITY_STEPS[0], SIDE_STEPS[0])
   if (preferred.size <= MAX_IMAGE_SIZE) return { blob: preferred, mimeType }
   smallest = Math.min(smallest, preferred.size)
 
   // 兜底：统一转 JPEG，逐级降尺寸与质量
   for (const side of SIDE_STEPS) {
     for (const quality of QUALITY_STEPS) {
-      const blob = await cropToBlob(src, area, 'image/jpeg', quality, side)
+      const blob = await cropToBlob(img, area, 'image/jpeg', quality, side)
       smallest = Math.min(smallest, blob.size)
       if (blob.size <= MAX_IMAGE_SIZE) return { blob, mimeType: 'image/jpeg' }
     }
@@ -238,7 +227,7 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [mimeType, setMimeType] = useState('image/jpeg')
+  const [loaded, setLoaded] = useState<LoadedImage | null>(null)
   const mountedRef = useRef(true)
 
   useEffect(() => {
@@ -253,28 +242,42 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
     [croppable, slotKey]
   )
 
-  // 打开时重置状态并探测原图信息（用于判断能否 canvas 导出）
+  // 打开时重置状态并载入原图：直读失败会走服务端代理，取到才能 canvas 导出
   useEffect(() => {
     if (!open || !src) return
+    let cancelled = false
+    let current: LoadedImage | null = null
     setCrop({ x: 0, y: 0 })
     setZoom(1)
     setArea(null)
     setLoadError('')
+    setLoaded(null)
     setSlotKey(croppable[0]?.key ?? '')
     setLoading(true)
-    loadImage(src)
-      .then((img) => {
-        if (!mountedRef.current) return
-        setNatural({ width: img.naturalWidth, height: img.naturalHeight })
-        setMimeType(src.toLowerCase().includes('.png') ? 'image/png' : 'image/jpeg')
+    loadCroppableImage(src)
+      .then((result) => {
+        current = result
+        if (cancelled) {
+          releaseLoadedImage(result)
+          return
+        }
+        setLoaded(result)
+        setNatural({ width: result.img.naturalWidth, height: result.img.naturalHeight })
         setLoading(false)
       })
       .catch(() => {
-        if (!mountedRef.current) return
-        setLoadError('图片无法跨域读取，无法在浏览器内裁剪。请先点「上传图片」重新上传，再裁剪。')
+        if (cancelled) return
+        setLoadError('图片无法读取：浏览器无法跨域直读，服务端代理也未能取到该图片。请确认图片链接可公开访问后重试。')
         setLoading(false)
       })
+    return () => {
+      cancelled = true
+      releaseLoadedImage(current)
+    }
   }, [open, src, croppable])
+
+  // 走代理时裁剪与预览都用 blob 地址，直读成功时仍是原链接
+  const displaySrc = loaded?.objectUrl ?? src
 
   const onCropComplete = useCallback((_croppedArea: Area, croppedAreaPixels: Area) => {
     setArea(croppedAreaPixels)
@@ -285,9 +288,10 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
       message.error('请先调整裁剪区域')
       return
     }
+    if (!loaded) return
     setSaving(true)
     try {
-      const exported = await exportWithinLimit(src, area, mimeType)
+      const exported = await exportWithinLimit(loaded.img, area, loaded.mimeType)
       const ext = exported.mimeType === 'image/png' ? 'png' : 'jpg'
       const file = new File([exported.blob], `cropped.${ext}`, { type: exported.mimeType })
       const result = await api.uploadImage(file)
@@ -319,7 +323,7 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
           type='primary'
           loading={saving}
           onClick={handleSave}
-          disabled={!!loadError || croppable.length === 0}
+          disabled={!!loadError || !loaded || croppable.length === 0}
         >
           裁剪并上传
         </Button>
@@ -353,7 +357,7 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
             ) : null}
             {!loading && !loadError && activeSlot ? (
               <Cropper
-                image={src}
+                image={displaySrc}
                 crop={crop}
                 zoom={zoom}
                 aspect={slotAspect(activeSlot)}
@@ -407,7 +411,7 @@ export const ImageCropModal = ({ open, src, slots, onCancel, onCropped }: ImageC
           <Typography.Text strong>小程序端实际显示效果</Typography.Text>
           <div style={{ marginTop: 8 }}>
             {slots.map((slot) => (
-              <SlotPreview key={slot.key} src={src} slot={slot} area={area} natural={natural} />
+              <SlotPreview key={slot.key} src={displaySrc} slot={slot} area={area} natural={natural} />
             ))}
           </div>
           <Typography.Text type='secondary' style={{ fontSize: 12 }}>

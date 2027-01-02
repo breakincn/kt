@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../apis/client'
 import { PermissionGate } from '../hooks/permission/permission'
 import { ACCEPTED_IMAGE_TYPES, compressImageToLimit, formatFileSize } from '../utils/image-compress'
+import { loadCroppableImage, releaseLoadedImage } from '../utils/load-croppable-image'
 import type { DisplaySlot, RecommendedSize } from './display-slots'
 import { evaluateVisualFit, slotPxLabel } from './display-slots'
 import { ImageCropModal } from './image-crop-modal'
@@ -29,15 +30,15 @@ type ImageUrlFieldProps = {
   recommend?: RecommendedSize
 }
 
-/** 读取图片真实像素；跨域失败时返回 null（只影响提示，不影响上传） */
+/** 读取图片真实像素；读不到时返回 null（只影响提示，不影响上传） */
 function probeNaturalSize(src: string): Promise<{ width: number; height: number } | null> {
-  return new Promise((resolve) => {
-    const img = new window.Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight })
-    img.onerror = () => resolve(null)
-    img.src = src
-  })
+  return loadCroppableImage(src)
+    .then((loaded) => {
+      const size = { width: loaded.img.naturalWidth, height: loaded.img.naturalHeight }
+      releaseLoadedImage(loaded)
+      return size
+    })
+    .catch(() => null)
 }
 
 function errorText(err: unknown, fallback: string): string {

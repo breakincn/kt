@@ -20,13 +20,15 @@ const buildFile = (overrides: Partial<Express.Multer.File>): Express.Multer.File
 describe('UploadController', () => {
   let controller: UploadController
   const uploadImage = jest.fn()
+  const readPublicImage = jest.fn()
   const req = { session: { tenantId: 'T1' } } as unknown as ExpressRequest
 
   beforeEach(async () => {
     uploadImage.mockReset()
+    readPublicImage.mockReset()
     const moduleRef = await Test.createTestingModule({
       controllers: [UploadController],
-      providers: [{ provide: CosStorageService, useValue: { uploadImage } }]
+      providers: [{ provide: CosStorageService, useValue: { uploadImage, readPublicImage } }]
     }).compile()
     controller = moduleRef.get(UploadController)
   })
@@ -84,5 +86,15 @@ describe('UploadController', () => {
     await controller.uploadImage(buildFile({}), anonymous)
 
     expect(uploadImage).toHaveBeenCalledWith(expect.objectContaining({ folder: 'unknown' }))
+  })
+
+  it('代理读取按原样透传地址，并返回带图片类型的流', async () => {
+    readPublicImage.mockResolvedValue({ buffer: Buffer.from('img'), mimeType: 'image/png' })
+    const url = 'https://bucket.tcb.qcloud.la/web-admin/T1/202612/x.png'
+
+    const file = await controller.proxyImage(url)
+
+    expect(readPublicImage).toHaveBeenCalledWith(url)
+    expect(file.getHeaders().type).toBe('image/png')
   })
 })

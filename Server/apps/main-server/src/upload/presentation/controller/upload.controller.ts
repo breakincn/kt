@@ -8,7 +8,7 @@ import { RequireUserRoles } from '../../../user/infrastructure/decorators/requir
 import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { CosStorageService } from '../../application/service/cos-storage.service'
-import { Controller, Post, Request, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { Controller, Get, Post, Query, Request, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Request as ExpressRequest } from 'express'
@@ -67,5 +67,17 @@ export class UploadController {
     })
 
     return { url: uploaded.url, key: uploaded.key }
+  }
+
+  @ApiTags('tenant-admin')
+  @ApiOperation({ summary: '代理读取对象存储图片（供 Web 后台跨域裁剪）' })
+  @ApiBearerAuth()
+  @ApiResponse({ status: 200 })
+  @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.UPLOAD_IMAGE)
+  @Get('/uploads/images/proxy')
+  public async proxyImage(@Query('url') url: string): Promise<StreamableFile> {
+    const { buffer, mimeType } = await this.cosStorageService.readPublicImage(url)
+    return new StreamableFile(buffer, { type: mimeType })
   }
 }

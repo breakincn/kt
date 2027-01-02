@@ -92,4 +92,53 @@ describe('CosStorageService', () => {
       service.uploadImage({ buffer: Buffer.from('x'), mimeType: 'image/png', extension: 'png', folder: 'T1' })
     ).rejects.toMatchObject({ messageKey: 'error.UPLOAD_STORAGE_FAILED' })
   })
+
+  describe('readPublicImage', () => {
+    it('对象存储域名下的图片返回字节与类型，且不跟随跳转', async () => {
+      mockedAxios.get.mockResolvedValue({ headers: { 'content-type': 'image/png' }, data: Buffer.from('img') })
+      const service = buildService()
+
+      const result = await service.readPublicImage(`${PUBLIC_BASE}/web-admin/T1/202612/x.png`)
+
+      expect(result.mimeType).toBe('image/png')
+      expect(result.buffer.toString()).toBe('img')
+      expect(mockedAxios.get).toHaveBeenCalledWith(
+        `${PUBLIC_BASE}/web-admin/T1/202612/x.png`,
+        expect.objectContaining({ maxRedirects: 0 })
+      )
+    })
+
+    it('非对象存储域名、非 https、非法地址一律拒绝且不发请求', async () => {
+      const service = buildService()
+
+      await expect(service.readPublicImage('https://evil.example.com/a.png')).rejects.toMatchObject({
+        messageKey: 'error.UPLOAD_IMAGE_SOURCE_NOT_ALLOWED'
+      })
+      await expect(service.readPublicImage(`http://${BUCKET}.tcb.qcloud.la/a.png`)).rejects.toMatchObject({
+        messageKey: 'error.UPLOAD_IMAGE_SOURCE_NOT_ALLOWED'
+      })
+      await expect(service.readPublicImage('not-a-url')).rejects.toMatchObject({
+        messageKey: 'error.UPLOAD_IMAGE_SOURCE_NOT_ALLOWED'
+      })
+      expect(mockedAxios.get).not.toHaveBeenCalled()
+    })
+
+    it('上游返回的不是图片时抛读取失败', async () => {
+      mockedAxios.get.mockResolvedValue({ headers: { 'content-type': 'text/html' }, data: Buffer.from('<html>') })
+      const service = buildService()
+
+      await expect(service.readPublicImage(`${PUBLIC_BASE}/web-admin/T1/202612/x.png`)).rejects.toMatchObject({
+        messageKey: 'error.UPLOAD_IMAGE_READ_FAILED'
+      })
+    })
+
+    it('上游请求失败时抛读取失败', async () => {
+      mockedAxios.get.mockRejectedValue(new Error('timeout of 10000ms exceeded'))
+      const service = buildService()
+
+      await expect(service.readPublicImage(`${PUBLIC_BASE}/web-admin/T1/202612/x.png`)).rejects.toMatchObject({
+        messageKey: 'error.UPLOAD_IMAGE_READ_FAILED'
+      })
+    })
+  })
 })

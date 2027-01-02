@@ -80,5 +80,9 @@ export const BusinessErrorcode = {
   // 上传文件超过大小限制
   UPLOAD_FILE_TOO_LARGE: '000_001_007_003',
   // 对象存储上传失败
-  UPLOAD_STORAGE_FAILED: '000_001_007_004'
+  UPLOAD_STORAGE_FAILED: '000_001_007_004',
+  // 代理读取的图片地址不在允许范围
+  UPLOAD_IMAGE_SOURCE_NOT_ALLOWED: '000_001_007_005',
+  // 代理读取图片失败
+  UPLOAD_IMAGE_READ_FAILED: '000_001_007_006'
 }

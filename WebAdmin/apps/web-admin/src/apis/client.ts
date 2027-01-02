@@ -789,5 +789,13 @@ export const api = {
     const formData = new FormData()
     formData.append('file', file)
     return request<{ url: string; key: string }>(client.post('/v1/uploads/images', formData, { timeout: 60000 }))
+  },
+
+  /**
+   * 通过服务端代理读取图片字节。
+   * 对象存储域名不返回 CORS 头，浏览器无法直接读像素，裁剪前必须走这里。
+   */
+  fetchImageBlob(url: string) {
+    return request<Blob>(client.get('/v1/uploads/images/proxy', { params: { url }, responseType: 'blob' }))
   }
 }
