@@ -178,6 +178,10 @@ function deleteOfficial(officialId) {
   return http.del('/v1/officials/' + officialId, {})
 }
 
+function getOfficiatingAdminSetup(matchId) {
+  return http.get('/v1/officiating/admin/matches/' + matchId + '/setup')
+}
+
 function createActivity(payload) {
   return http.post('/v1/activities', payload)
 }
@@ -229,6 +233,7 @@ module.exports = {
   getMatchOfficials,
   createOfficial,
   deleteOfficial,
+  getOfficiatingAdminSetup,
   createActivity,
   updateActivity
 }

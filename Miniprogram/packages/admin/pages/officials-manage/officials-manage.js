@@ -1,5 +1,4 @@
 const api = require('../../../../utils/api')
-const judgeApi = require('../../../../utils/judge-api')
 const format = require('../../../../utils/format')
 const ui = require('../../../../utils/ui')
 const admin = require('../../common/admin')
@@ -81,7 +80,7 @@ Page({
     try {
       const results = await Promise.all([
         api.getMatchOfficials(this.matchId),
-        judgeApi.getAdminSetup(this.matchId).catch(function () {
+        api.getOfficiatingAdminSetup(this.matchId).catch(function () {
           return null
         })
       ])

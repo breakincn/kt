@@ -1,4 +1,4 @@
-const http = require('./request')
+const http = require('../../../utils/request')
 
 function getMyTasks() {
   return http.get('/v1/officiating/tasks')

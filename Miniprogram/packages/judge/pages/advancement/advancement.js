@@ -1,5 +1,5 @@
 const api = require('../../../../utils/api')
-const judgeApi = require('../../../../utils/judge-api')
+const judgeApi = require('../../common/judge-api')
 const session = require('../../../../utils/session')
 const ui = require('../../../../utils/ui')
 const util = require('../../common/util')
