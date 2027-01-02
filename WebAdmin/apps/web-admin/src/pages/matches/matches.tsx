@@ -1,7 +1,16 @@
-import { DeleteOutlined, EditOutlined, FileTextOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  DeleteOutlined,
+  DownOutlined,
+  EditOutlined,
+  FileTextOutlined,
+  PictureOutlined,
+  PlusOutlined,
+  ReloadOutlined
+} from '@ant-design/icons'
 import {
   Alert,
   App,
+  AutoComplete,
   Button,
   Card,
   Cascader,
@@ -21,13 +30,22 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import { api } from '../../apis/client'
 import type { CreateMatchPayload, Match, Season } from '../../apis/client'
 import { ImageUrlField } from '../../components/image-url-field'
 import { MATCH_VISUAL_RECOMMENDED, MATCH_VISUAL_SLOTS } from '../../components/display-slots'
 import { PermissionGate } from '../../hooks/permission/permission'
 import { errorText, formatDateTime, matchStatusLabel, resolveMatchStatus } from '../../utils/format'
+import {
+  invalidateQueryCache,
+  matchOptionsKey,
+  readQueryCache,
+  seasonListKey,
+  seasonOptionsKey,
+  writeQueryCache
+} from '../../utils/query-cache'
 import {
   composeRegionAddress,
   findRegionPath,
@@ -56,20 +74,23 @@ const STATUS_COLORS: Record<string, string> = {
   finished: 'success'
 }
 
-// 服务端 Match 实体的 seasonId / competitionDate setter 要求赛事处于「未开始」，
-// 否则整个 PUT 会抛错，因此只有 new 状态允许编辑
-function isEditable(record: Match): boolean {
-  return resolveMatchStatus(record) === 'new'
+// 未开始可整体编辑；进行中只允许改宣传图（服务端对时间、所属赛季等仍会拒绝）；已结束不可编辑
+function editMode(record: Match): 'full' | 'visual' | 'none' {
+  const status = resolveMatchStatus(record)
+  if (status === 'new') return 'full'
+  if (status === 'running') return 'visual'
+  return 'none'
 }
 
 function matchVisual(record: Match): string | null {
-  return record.visual || record.visualPath || null
+  return record.visual || record.visualPath || record.season?.visual || null
 }
 
 export const MatchesPage = () => {
   const { message } = App.useApp()
   const [form] = Form.useForm<MatchFormValues>()
   const [introForm] = Form.useForm<{ content: string }>()
+  const [visualForm] = Form.useForm<{ visual?: string }>()
   const [items, setItems] = useState<Match[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -86,16 +107,71 @@ export const MatchesPage = () => {
   const [introTarget, setIntroTarget] = useState<Match | null>(null)
   const [introOpen, setIntroOpen] = useState(false)
   const [introSaving, setIntroSaving] = useState(false)
+  const [visualTarget, setVisualTarget] = useState<Match | null>(null)
+  const [visualOpen, setVisualOpen] = useState(false)
+  const [visualSaving, setVisualSaving] = useState(false)
+  // 列表筛选：已生效的赛季与赛事关键字
+  const [seasonId, setSeasonId] = useState<string | undefined>(undefined)
+  const [selectedSeason, setSelectedSeason] = useState<{ id: string; name: string } | null>(null)
+  const [seasonOptions, setSeasonOptions] = useState<{ value: string; label: string }[]>([])
+  const [seasonOptionsLoading, setSeasonOptionsLoading] = useState(false)
+  const [matchOptions, setMatchOptions] = useState<{ value: string; label: string }[]>([])
+  const [matchOptionsLoading, setMatchOptionsLoading] = useState(false)
+  const seasonTimer = useRef<ReturnType<typeof setTimeout>>()
+  const matchTimer = useRef<ReturnType<typeof setTimeout>>()
+  const seasonSeq = useRef(0)
+  const matchSeq = useRef(0)
+  // 回车时若本次按键已经选中了下拉候选，就不再按关键字做模糊查询
+  const pickedRef = useRef(false)
+  // 输入框当前文本，用来判断「由非空变为空」以触发恢复全部
+  const typedNameRef = useRef('')
+  // 核对已选赛季名时用：事件回调里读最新选中项，并避免并发重复请求
+  const seasonIdRef = useRef<string | undefined>(undefined)
+  const syncingSeasonRef = useRef(false)
+
+  useEffect(() => {
+    seasonIdRef.current = seasonId
+  }, [seasonId])
+
+  // 赛季被别处改名后，已选中的赛季显示名要跟着更新，不能等用户重新选一次
+  const syncSelectedSeason = useCallback(async () => {
+    const id = seasonIdRef.current
+    if (!id || syncingSeasonRef.current) return
+    syncingSeasonRef.current = true
+    try {
+      const season = await api.getSeason(id)
+      if (seasonIdRef.current !== id) return
+      if (season?.name) setSelectedSeason({ id, name: season.name })
+    } catch {
+      // 核对失败不影响当前筛选，保持原显示
+    } finally {
+      syncingSeasonRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void syncSelectedSeason()
+    }
+    const onFocus = () => void syncSelectedSeason()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [syncSelectedSeason])
 
   const load = useCallback(
-    async (currentPage: number, name: string) => {
+    async (currentPage: number, name: string, seasonFilter?: string) => {
       setLoading(true)
       try {
-        const params: { perPage: number; currentPage: number; name?: string } = {
+        const params: { perPage: number; currentPage: number; name?: string; seasonId?: string } = {
           perPage: PAGE_SIZE,
           currentPage
         }
         if (name.trim()) params.name = name.trim()
+        if (seasonFilter) params.seasonId = seasonFilter
         const res = await api.getMatches(params)
         setItems(res?.data || [])
         setTotal(res?.pagination?.total || 0)
@@ -113,11 +189,176 @@ export const MatchesPage = () => {
     load(1, '')
   }, [load])
 
+  const fetchSeasonOptions = useCallback(
+    async (name: string) => {
+      const key = seasonOptionsKey(name)
+      const hit = readQueryCache<{ value: string; label: string }[]>(key)
+      if (hit) {
+        seasonSeq.current += 1
+        setSeasonOptionsLoading(false)
+        setSeasonOptions(hit.value)
+        return
+      }
+      const seq = ++seasonSeq.current
+      setSeasonOptionsLoading(true)
+      try {
+        const params: { perPage: number; currentPage: number; name?: string } = {
+          perPage: PAGE_SIZE,
+          currentPage: 1
+        }
+        if (name.trim()) params.name = name.trim()
+        const res = await api.getSeasons(params)
+        if (seq !== seasonSeq.current) return
+        const next = (res?.data || []).map((season) => ({
+          value: season.id,
+          label: season.name || '未命名赛季'
+        }))
+        setSeasonOptions(next)
+        writeQueryCache(key, next)
+      } catch (err) {
+        if (seq !== seasonSeq.current) return
+        setSeasonOptions([])
+        message.error(errorText(err, '加载赛季失败'))
+      } finally {
+        if (seq === seasonSeq.current) setSeasonOptionsLoading(false)
+      }
+    },
+    [message]
+  )
+
+  const fetchMatchOptions = useCallback(
+    async (name: string, seasonFilter?: string) => {
+      const key = matchOptionsKey(name, seasonFilter)
+      const hit = readQueryCache<{ value: string; label: string }[]>(key)
+      if (hit) {
+        matchSeq.current += 1
+        setMatchOptionsLoading(false)
+        setMatchOptions(hit.value)
+        return
+      }
+      const seq = ++matchSeq.current
+      setMatchOptionsLoading(true)
+      setMatchOptions([])
+      try {
+        const params: { perPage: number; currentPage: number; name?: string; seasonId?: string } = {
+          perPage: PAGE_SIZE,
+          currentPage: 1
+        }
+        if (name.trim()) params.name = name.trim()
+        if (seasonFilter) params.seasonId = seasonFilter
+        const res = await api.getMatches(params)
+        if (seq !== matchSeq.current) return
+        const seen = new Set<string>()
+        const options: { value: string; label: string }[] = []
+        for (const match of res?.data || []) {
+          const label = match.name || '未命名赛事'
+          if (seen.has(label)) continue
+          seen.add(label)
+          options.push({ value: label, label })
+        }
+        setMatchOptions(options)
+        writeQueryCache(key, options)
+      } catch (err) {
+        if (seq !== matchSeq.current) return
+        message.error(errorText(err, '加载赛事失败'))
+      } finally {
+        if (seq === matchSeq.current) setMatchOptionsLoading(false)
+      }
+    },
+    [message]
+  )
+
+  useEffect(
+    () => () => {
+      clearTimeout(seasonTimer.current)
+      clearTimeout(matchTimer.current)
+    },
+    []
+  )
+
+  // 赛季只在选中候选（或清空）时生效；输入未选中时不做任何过滤
+  const onSeasonChange = (nextId?: string) => {
+    const nextOption = nextId ? seasonOptions.find((option) => option.value === nextId) : undefined
+    const keptName = selectedSeason && selectedSeason.id === nextId ? selectedSeason.name : ''
+    const nextName = nextOption?.label ?? keptName
+    clearTimeout(matchTimer.current)
+    matchSeq.current += 1
+    setSeasonId(nextId)
+    setSelectedSeason(nextId ? { id: nextId, name: nextName } : null)
+    setKeyword('')
+    typedNameRef.current = ''
+    setMatchOptions([])
+    setMatchOptionsLoading(false)
+    load(1, '', nextId)
+  }
+
+  const onSeasonSearch = (text: string) => {
+    clearTimeout(seasonTimer.current)
+    seasonTimer.current = setTimeout(() => {
+      void fetchSeasonOptions(text)
+    }, 300)
+  }
+
+  const onSeasonDropdown = (open: boolean) => {
+    if (!open) return
+    clearTimeout(seasonTimer.current)
+    void fetchSeasonOptions('')
+  }
+
+  const onMatchChange = (value: string) => {
+    const text = typeof value === 'string' ? value : ''
+    const previous = typedNameRef.current
+    typedNameRef.current = text
+    setKeyword(text)
+    // 输入过程不查询；只有清空输入框（× 或删空）时恢复当前赛季下全部赛事
+    if (!text && previous) load(1, '', seasonId)
+  }
+
+  const onMatchSearch = (text: string) => {
+    clearTimeout(matchTimer.current)
+    matchTimer.current = setTimeout(() => {
+      void fetchMatchOptions(text, seasonId)
+    }, 300)
+  }
+
+  const onMatchDropdown = (open: boolean) => {
+    pickedRef.current = false
+    if (!open) return
+    clearTimeout(matchTimer.current)
+    void fetchMatchOptions(keyword, seasonId)
+  }
+
+  const onMatchSelect = (name: string) => {
+    pickedRef.current = true
+    setTimeout(() => {
+      pickedRef.current = false
+    }, 0)
+    typedNameRef.current = name
+    setKeyword(name)
+    load(1, name, seasonId)
+  }
+
+  const onMatchKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const picked = pickedRef.current
+    pickedRef.current = false
+    if (event.key !== 'Enter' || picked) return
+    load(1, keyword, seasonId)
+  }
+
   const loadSeasons = useCallback(async () => {
+    const key = seasonListKey()
+    const hit = readQueryCache<Season[]>(key)
+    if (hit) {
+      setSeasons(hit.value)
+      setSeasonsLoading(false)
+      return
+    }
     setSeasonsLoading(true)
     try {
       const res = await api.getSeasons({ perPage: 50, currentPage: 1 })
-      setSeasons(res?.data || [])
+      const next = res?.data || []
+      setSeasons(next)
+      writeQueryCache(key, next)
     } catch {
       // 赛季列表拉取失败不阻塞创建赛事，管理员仍可不关联赛季
     } finally {
@@ -234,10 +475,11 @@ export const MatchesPage = () => {
         await api.createMatch(payload)
         message.success('赛事已创建')
       }
+      invalidateQueryCache('match:')
       setOpen(false)
       form.resetFields()
       // 编辑留在当前页，新建回到第一页
-      load(editing ? page : 1, keyword)
+      load(editing ? page : 1, keyword, seasonId)
     } catch (err) {
       message.error(errorText(err, editing ? '更新赛事失败' : '创建赛事失败'))
     } finally {
@@ -245,11 +487,42 @@ export const MatchesPage = () => {
     }
   }
 
+  const openVisualEdit = (record: Match) => {
+    setVisualTarget(record)
+    visualForm.resetFields()
+    visualForm.setFieldsValue({ visual: matchVisual(record) || '' })
+    setVisualOpen(true)
+  }
+
+  const onSaveVisual = async () => {
+    if (!visualTarget) return
+    let values: { visual?: string }
+    try {
+      values = await visualForm.validateFields()
+    } catch {
+      return
+    }
+    setVisualSaving(true)
+    try {
+      await api.updateMatchVisual(visualTarget.id, values.visual?.trim() || null)
+      message.success('宣传图已更新')
+      // 候选只含赛事名称，宣传图变更不影响，刻意不清候选缓存
+      setVisualOpen(false)
+      visualForm.resetFields()
+      load(page, keyword, seasonId)
+    } catch (err) {
+      message.error(errorText(err, '更新宣传图失败'))
+    } finally {
+      setVisualSaving(false)
+    }
+  }
+
   const onDelete = async (record: Match) => {
     try {
       await api.deleteMatch(record.id)
       message.success('赛事已删除')
-      load(page, keyword)
+      invalidateQueryCache('match:')
+      load(page, keyword, seasonId)
     } catch (err) {
       message.error(errorText(err, '删除赛事失败'))
     }
@@ -343,40 +616,49 @@ export const MatchesPage = () => {
     {
       title: '操作',
       key: 'actions',
-      width: 240,
+      width: 280,
       fixed: 'right',
-      render: (_, record) => (
-        <PermissionGate code='match:write'>
-          <Space>
-            {isEditable(record) ? (
-              <Tooltip title='修改名称、时间、地址、所属赛季与宣传图'>
-                <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
-                  编辑
-                </Button>
-              </Tooltip>
-            ) : (
-              <Tooltip title='赛事已开始或已结束，服务端不允许再修改时间与所属赛季'>
-                <Typography.Text type='secondary'>不可编辑</Typography.Text>
-              </Tooltip>
-            )}
-            <Button type='link' size='small' icon={<FileTextOutlined />} onClick={() => openIntroduction(record)}>
-              介绍
-            </Button>
-            <Popconfirm
-              title='删除该赛事'
-              description='赛事下的项目、官员、瞬间、报名、赛制与赛程都会一并删除，且不可恢复，确定继续？'
-              okText='删除'
-              okButtonProps={{ danger: true }}
-              cancelText='取消'
-              onConfirm={() => onDelete(record)}
-            >
-              <Button type='link' size='small' danger icon={<DeleteOutlined />}>
-                删除
+      render: (_, record) => {
+        const mode = editMode(record)
+        return (
+          <PermissionGate code='match:write'>
+            <Space>
+              {mode === 'full' ? (
+                <Tooltip title='修改名称、时间、地址、所属赛季与宣传图'>
+                  <Button type='link' size='small' icon={<EditOutlined />} onClick={() => openEdit(record)}>
+                    编辑
+                  </Button>
+                </Tooltip>
+              ) : mode === 'visual' ? (
+                <Tooltip title='赛事进行中，仅可修改宣传图'>
+                  <Button type='link' size='small' icon={<PictureOutlined />} onClick={() => openVisualEdit(record)}>
+                    编辑宣传图
+                  </Button>
+                </Tooltip>
+              ) : (
+                <Tooltip title='赛事已结束，不可再修改赛事信息与宣传图'>
+                  <Typography.Text type='secondary'>不可编辑</Typography.Text>
+                </Tooltip>
+              )}
+              <Button type='link' size='small' icon={<FileTextOutlined />} onClick={() => openIntroduction(record)}>
+                介绍
               </Button>
-            </Popconfirm>
-          </Space>
-        </PermissionGate>
-      )
+              <Popconfirm
+                title='删除该赛事'
+                description='赛事下的项目、官员、瞬间、报名、赛制与赛程都会一并删除，且不可恢复，确定继续？'
+                okText='删除'
+                okButtonProps={{ danger: true }}
+                cancelText='取消'
+                onConfirm={() => onDelete(record)}
+              >
+                <Button type='link' size='small' danger icon={<DeleteOutlined />}>
+                  删除
+                </Button>
+              </Popconfirm>
+            </Space>
+          </PermissionGate>
+        )
+      }
     }
   ]
 
@@ -386,15 +668,47 @@ export const MatchesPage = () => {
         title='赛事管理'
         extra={
           <Space>
-            <Input.Search
+            <Select
+              allowClear
+              showSearch
+              filterOption={false}
+              placeholder='搜索赛季名称'
+              style={{ width: 240 }}
+              value={seasonId}
+              loading={seasonOptionsLoading}
+              options={[
+                ...(selectedSeason ? [{ value: selectedSeason.id, label: selectedSeason.name }] : []),
+                ...seasonOptions.filter((option) => option.value !== selectedSeason?.id)
+              ]}
+              notFoundContent={seasonOptionsLoading ? '加载中…' : '无匹配赛季'}
+              onSearch={onSeasonSearch}
+              onDropdownVisibleChange={onSeasonDropdown}
+              onChange={onSeasonChange}
+            />
+            <AutoComplete
               allowClear
               placeholder='搜索赛事名称'
               style={{ width: 240 }}
               value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              onSearch={(value) => load(1, value)}
+              options={matchOptions}
+              suffixIcon={<DownOutlined />}
+              notFoundContent={matchOptionsLoading ? '加载中…' : '无匹配赛事'}
+              onChange={onMatchChange}
+              onSearch={onMatchSearch}
+              onSelect={onMatchSelect}
+              onKeyDown={onMatchKeyDown}
+              onDropdownVisibleChange={onMatchDropdown}
             />
-            <Button icon={<ReloadOutlined />} onClick={() => load(page, keyword)} loading={loading}>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => {
+                invalidateQueryCache('season:')
+                invalidateQueryCache('match:')
+                void syncSelectedSeason()
+                load(page, keyword, seasonId)
+              }}
+              loading={loading}
+            >
               刷新
             </Button>
             <PermissionGate code='match:write'>
@@ -417,7 +731,7 @@ export const MatchesPage = () => {
             total,
             showSizeChanger: false,
             showTotal: (count) => `共 ${count} 场赛事`,
-            onChange: (next) => load(next, keyword)
+            onChange: (next) => load(next, keyword, seasonId)
           }}
         />
       </Card>
@@ -458,7 +772,7 @@ export const MatchesPage = () => {
             name='visual'
             label='宣传图'
             placeholder='https://example.com/visual.jpg'
-            extra='选填，可直接上传 png/jpg/webp（超过 1MB 会自动压缩），也可以填写已有图片链接'
+            extra='选填，可直接上传 png/jpg/webp（超过 1MB 会自动压缩），也可以填写已有图片链接；留空时默认使用所属赛季宣传图'
             slots={MATCH_VISUAL_SLOTS}
             recommend={MATCH_VISUAL_RECOMMENDED}
           />
@@ -529,6 +843,39 @@ export const MatchesPage = () => {
               options={seasons.map((season) => ({ value: season.id, label: season.name || '未命名赛季' }))}
             />
           </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`编辑赛事宣传图 · ${visualTarget?.name || ''}`}
+        open={visualOpen}
+        onCancel={() => setVisualOpen(false)}
+        onOk={onSaveVisual}
+        okText='保存宣传图'
+        cancelText='取消'
+        confirmLoading={visualSaving}
+        destroyOnClose
+        width={560}
+      >
+        <Alert
+          type='info'
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={
+            visualTarget?.season?.name
+              ? `赛事进行中，仅可修改宣传图；未单独设置时默认使用所属赛季「${visualTarget.season.name}」的宣传图`
+              : '赛事进行中，仅可修改宣传图；未单独设置时默认使用所属赛季的宣传图'
+          }
+        />
+        <Form form={visualForm} layout='vertical' preserve={false}>
+          <ImageUrlField
+            name='visual'
+            label='宣传图'
+            placeholder='https://example.com/visual.jpg'
+            extra='选填，可直接上传 png/jpg/webp（超过 1MB 会自动压缩），也可以填写已有图片链接；留空时默认使用所属赛季宣传图'
+            slots={MATCH_VISUAL_SLOTS}
+            recommend={MATCH_VISUAL_RECOMMENDED}
+          />
         </Form>
       </Modal>
 

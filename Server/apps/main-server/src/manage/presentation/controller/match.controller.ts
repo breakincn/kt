@@ -5,11 +5,12 @@ import { RequireUserRoles } from '../../../user/infrastructure/decorators/requir
 import { PermissionCode } from '../../../user/types/permission-code.enum'
 import { UserRoleTypeEnum } from '../../../user/types/user-role-type.enum'
 import { MatchService } from '../../application/service/match.service'
+import { ChangeMatchVisualBodyDTO } from '../dto/change-match-visual.body.dto'
 import { CreateMatchBodyDTO } from '../dto/create-match.body.dto'
 import { FilterMatchOptionsBodyDTO } from '../dto/filter-match-options.query.dto'
 import { UpdateIntroductionBodyDTO } from '../dto/update-introduction.body.dto'
 import { IsPublicApi } from './../../../user/infrastructure/decorators/is-public-api.decorator'
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, Request } from '@nestjs/common'
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Request } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Request as ExpressRequest } from 'express'
 
@@ -120,6 +121,22 @@ export class MatchController {
       seasonId: dto.seasonId ?? null
     }
     await this.matchService.updateMatch(tenantId, matchId, props)
+  }
+
+  @ApiTags('tenant-admin')
+  @ApiOperation({ summary: '修改赛事宣传图' })
+  @ApiResponse({ status: 200 })
+  @ApiBearerAuth()
+  @RequireUserRoles(UserRoleTypeEnum.TENANT_ADMIN)
+  @RequirePermissions(PermissionCode.MATCH_WRITE)
+  @Patch('/matches/:matchId/visual')
+  public async changeVisual(
+    @Param('matchId') matchId: string,
+    @Body() dto: ChangeMatchVisualBodyDTO,
+    @Request() req: ExpressRequest
+  ) {
+    const tenantId = req.session.tenantId!
+    await this.matchService.changeVisual(tenantId, matchId, dto.visual)
   }
 
   @ApiTags('tenant-admin')

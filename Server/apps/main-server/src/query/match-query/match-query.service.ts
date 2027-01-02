@@ -71,12 +71,14 @@ export class MatchQueryService {
   }
 
   private matchPO2DTO(match: any) {
+    // 赛事未单独设置宣传图时，默认沿用所属赛季的宣传图
+    const visualPath = match.visualPath || match.season?.visualPath
     return {
       id: match.id,
       name: match.name,
       status: resolveMatchStatus(match),
       location: match.location,
-      visual: match.visualPath ? Photo.fullUrl(match.visualPath) : null,
+      visual: visualPath ? Photo.fullUrl(visualPath) : null,
       competitionStartFrom: new DateTimeHelper(match.competitionStartFrom).formatToLocalDateTimeString(),
       competitionEndAt: new DateTimeHelper(match.competitionEndAt).formatToLocalDateTimeString(),
       createdAt: new DateTimeHelper(match.createdAt).formatToLocalDateTimeString(),

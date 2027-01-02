@@ -1,5 +1,5 @@
 import { MatchStatusEnum } from '../../manage/types/match-status.enum'
-import { resolveMatchStatus } from './match-query.service'
+import { MatchQueryService, resolveMatchStatus } from './match-query.service'
 
 describe('resolveMatchStatus', () => {
   const window = {
@@ -44,5 +44,68 @@ describe('resolveMatchStatus', () => {
     expect(
       resolveMatchStatus({ status: MatchStatusEnum.NEW, competitionStartFrom: null, competitionEndAt: null })
     ).toBe(MatchStatusEnum.NEW)
+  })
+})
+
+describe('MatchQueryService 宣传图回退', () => {
+  const paginate = { perPage: 20, currentPage: 1 }
+  const baseMatch = {
+    id: 'match-1',
+    name: '测试赛事',
+    status: MatchStatusEnum.NEW,
+    competitionStartFrom: new Date('2027-01-01T09:00:00'),
+    competitionEndAt: new Date('2027-01-01T18:00:00'),
+    createdAt: new Date('2026-12-01T09:00:00')
+  }
+  const season = {
+    id: 'season-1',
+    name: '测试赛季',
+    logoPath: null,
+    createdAt: new Date('2026-11-01T09:00:00')
+  }
+
+  function createService(match: Record<string, unknown>) {
+    const matchQueryRepo = {
+      getMatches: jest.fn().mockResolvedValue({
+        data: [match],
+        pagination: { total: 1, perPage: 20, currentPage: 1, lastPage: 1 }
+      }),
+      getMatchById: jest.fn().mockResolvedValue(match)
+    }
+    const service = new MatchQueryService(matchQueryRepo as any, {} as any)
+    return service
+  }
+
+  it('赛事未设置宣传图时默认使用所属赛季的宣传图', async () => {
+    const service = createService({
+      ...baseMatch,
+      visualPath: null,
+      season: { ...season, visualPath: '/season.png' }
+    })
+    const result = await service.getMatches({}, paginate)
+    expect(result.data[0].visual).toContain('/season.png')
+
+    const detail = await service.getMatchById(baseMatch.id)
+    expect(detail?.visual).toContain('/season.png')
+  })
+
+  it('赛事自身有宣传图时优先使用自身', async () => {
+    const service = createService({
+      ...baseMatch,
+      visualPath: '/match.png',
+      season: { ...season, visualPath: '/season.png' }
+    })
+    const result = await service.getMatches({}, paginate)
+    expect(result.data[0].visual).toContain('/match.png')
+  })
+
+  it('赛事与赛季都未设置宣传图时为 null', async () => {
+    const service = createService({
+      ...baseMatch,
+      visualPath: null,
+      season: { ...season, visualPath: null }
+    })
+    const result = await service.getMatches({}, paginate)
+    expect(result.data[0].visual).toBeNull()
   })
 })

@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../../apis/client'
 import type { FormatPlan, FormatPlanSchema, GradeDimension, GradeSchema, MatchEvent, PhaseType } from '../../apis/client'
 import { MatchSelect } from '../../components/match-select'
-import { usePermission } from '../../hooks/permission/permission'
+import { usePermission } from '../../hooks/permission/use-permission'
 import { errorText, gradeTypeLabel, phaseTypeLabel } from '../../utils/format'
 
 /** 服务端 PhaseSchemaFactory 目前只实现了这四种赛制 */

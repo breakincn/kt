@@ -118,6 +118,14 @@ export class MatchService {
     await this.matchRepo.save(match)
   }
 
+  public async changeVisual(tenantId: string, matchId: string, visual: string | null) {
+    const match = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
+    if (!match) throw new MatchNoFoundException()
+    if (match.isFinished()) throw new BadRequestException('赛事已结束，不能再修改宣传图')
+    match.visual = visual ? new Photo(visual) : null
+    await this.matchRepo.save(match)
+  }
+
   public async changeCompetitionDate(tenantId: string, matchId: string, date: { startFrom: Date; endAt: Date }) {
     const matchOfTenant = await this.matchRepo.getMatchByIdAndTenantId(matchId, tenantId)
     if (!matchOfTenant) throw new NoPermissionToAccessResourceException()

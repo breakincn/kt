@@ -87,7 +87,7 @@ export type Match = {
   competitionStartFrom?: string | null
   competitionEndAt?: string | null
   location?: MatchLocation
-  season?: { id: string; name: string } | null
+  season?: { id: string; name: string; visual?: string | null } | null
 }
 
 export type Pagination = {
@@ -555,6 +555,9 @@ export const api = {
   getSeasons(params: { perPage: number; currentPage: number; name?: string }) {
     return request<Paginated<Season>>(client.get('/v1/seasons', { params }))
   },
+  getSeason(seasonId: string) {
+    return request<Season | null>(client.get(`/v1/seasons/${encodeURIComponent(seasonId)}`))
+  },
   createSeason(payload: CreateSeasonPayload) {
     return request<void>(client.post('/v1/seasons', payload))
   },
@@ -581,6 +584,9 @@ export const api = {
   },
   updateMatch(matchId: string, payload: CreateMatchPayload) {
     return request<void>(client.put(`/v1/matches/${encodeURIComponent(matchId)}`, payload))
+  },
+  updateMatchVisual(matchId: string, visual: string | null) {
+    return request<void>(client.patch(`/v1/matches/${encodeURIComponent(matchId)}/visual`, { visual }))
   },
   deleteMatch(matchId: string) {
     return request<void>(client.delete(`/v1/matches/${encodeURIComponent(matchId)}`))
